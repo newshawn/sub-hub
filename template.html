@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>节点订阅控制台</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f6f3;
+      --surface: #ffffff;
+      --surface-subtle: #f0efe9;
+      --border: #e2e0d7;
+      --border-strong: #c9c5b8;
+      --text: #18181b;
+      --text-secondary: #52525b;
+      --text-muted: #71717a;
+      --accent: #0f766e;
+      --accent-hover: #115e59;
+      --accent-soft: #e6f4f1;
+      --accent-ink: #0d5c56;
+      --ok: #15803d;
+      --ok-soft: #eaf7ee;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --shadow: 0 1px 2px rgba(24, 24, 27, 0.04), 0 8px 24px rgba(24, 24, 27, 0.05);
+      --radius: 14px;
+      --radius-sm: 8px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #101215;
+      --surface: #171a1f;
+      --surface-subtle: #1f232a;
+      --border: #2a2f38;
+      --border-strong: #3b424f;
+      --text: #f2f1ed;
+      --text-secondary: #b4b9c3;
+      --text-muted: #88909e;
+      --accent: #2dd4bf;
+      --accent-hover: #5eead4;
+      --accent-soft: rgba(45, 212, 191, 0.12);
+      --accent-ink: #99f6e4;
+      --ok: #4ade80;
+      --ok-soft: rgba(74, 222, 128, 0.12);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.12);
+      --shadow: 0 2px 8px rgba(0, 0, 0, 0.3), 0 12px 28px rgba(0, 0, 0, 0.22);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme="light"]) {
+        --bg: #101215;
+        --surface: #171a1f;
+        --surface-subtle: #1f232a;
+        --border: #2a2f38;
+        --border-strong: #3b424f;
+        --text: #f2f1ed;
+        --text-secondary: #b4b9c3;
+        --text-muted: #88909e;
+        --accent: #2dd4bf;
+        --accent-hover: #5eead4;
+        --accent-soft: rgba(45, 212, 191, 0.12);
+        --accent-ink: #99f6e4;
+        --ok: #4ade80;
+        --ok-soft: rgba(74, 222, 128, 0.12);
+        --danger: #f87171;
+        --danger-soft: rgba(248, 113, 113, 0.12);
+        --shadow: 0 2px 8px rgba(0, 0, 0, 0.3), 0 12px 28px rgba(0, 0, 0, 0.22);
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    ::selection {
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.6;
+      color: var(--text);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .icon {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      stroke-width: 1.75;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Login screen */
+    .login-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .login-box {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 28px 24px 24px;
+    }
+
+    .login-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .login-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .login-box h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .login-sub {
+      margin: 0 0 20px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      transition: border-color 140ms ease, background-color 140ms ease;
+    }
+
+    .input.mono {
+      font-family: var(--font-mono);
+      padding-right: 64px;
+    }
+
+    .input:focus {
+      border-color: var(--accent);
+      background: var(--surface);
+      outline: none;
+    }
+
+    .reveal-btn {
+      position: absolute;
+      right: 8px;
+      padding: 4px 8px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .reveal-btn:hover {
+      color: var(--text);
+      background: var(--border);
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 14px 0 18px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .check-row input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .error-msg {
+      margin: 0 0 14px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      border-color: var(--border-strong);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    html[data-theme="dark"] .btn-primary {
+      color: #091313;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme="light"]) .btn-primary {
+        color: #091313;
+      }
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-full {
+      width: 100%;
+      padding: 11px 16px;
+      font-size: 14.5px;
+    }
+
+    .btn.copied {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .login-foot {
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* Dashboard shell */
+    .dash-wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+    }
+
+    .dash-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .dash-title-group h1 {
+      margin: 0 0 4px;
+      font-size: clamp(1.25rem, 2.5vw, 1.6rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .dash-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+    }
+
+    .badge-ok {
+      background: var(--ok-soft);
+      border-color: transparent;
+      color: var(--ok);
+    }
+
+    .badge-accent {
+      background: var(--accent-soft);
+      border-color: transparent;
+      color: var(--accent-ink);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    section {
+      margin-top: 28px;
+    }
+
+    section:first-of-type {
+      margin-top: 0;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      font-weight: 650;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    /* Traffic bar panel */
+    .traffic-panel {
+      padding: 16px 18px;
+    }
+
+    .traffic-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .traffic-numbers {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .traffic-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .progress-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 260ms ease;
+    }
+
+    /* Subscription rows */
+    .sub-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sub-item {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sub-item:last-child {
+      border-bottom: none;
+    }
+
+    .sub-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .sub-name-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sub-name {
+      font-size: 15.5px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .sub-desc {
+      margin: 0 0 10px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    .url-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .url-code {
+      flex: 1;
+      min-width: 200px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      padding: 7px 10px;
+      border-radius: 7px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text);
+      overflow-wrap: anywhere;
+      word-break: break-all;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .qr-drawer {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .qr-box {
+      width: 148px;
+      height: 148px;
+      padding: 8px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid #e2e0d7;
+      flex-shrink: 0;
+    }
+
+    .qr-box svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .qr-caption {
+      font-size: 13px;
+      color: var(--text-secondary);
+      max-width: 44ch;
+    }
+
+    /* Sync & routing section */
+    .sync-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .sync-card {
+      padding: 16px 18px;
+    }
+
+    .sync-card h3 {
+      margin: 0 0 8px;
+      font-size: 14.5px;
+      font-weight: 650;
+    }
+
+    .sync-card p, .sync-card li {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    .sync-card ol, .sync-card ul {
+      margin: 8px 0 0;
+      padding-left: 18px;
+    }
+
+    .sync-card li {
+      margin-bottom: 5px;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .footer {
+      margin-top: 32px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    @media (max-width: 720px) {
+      .dash-wrap {
+        padding: 16px 14px 48px;
+      }
+      .sync-grid {
+        grid-template-columns: 1fr;
+      }
+      .url-bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .url-code {
+        min-width: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- LOGIN VIEW -->
+  <div id="loginView" class="login-shell">
+    <div class="login-box">
+      <div class="login-head">
+        <div class="login-brand">
+          <div class="brand-mark">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <h1>订阅控制台</h1>
+        </div>
+        <button type="button" class="btn" id="loginThemeBtn" aria-label="切换浅色或深色主题">主题</button>
+      </div>
+
+      <p class="login-sub">请输入账号与口令在本地浏览器中解密你的自建订阅配置。</p>
+
+      <form id="loginForm" autocomplete="on">
+        <div class="field">
+          <label for="usernameInput">用户名</label>
+          <input id="usernameInput" class="input" type="text" name="username" autocomplete="username" required placeholder="输入用户名">
+        </div>
+
+        <div class="field">
+          <label for="passwordInput">口令</label>
+          <div class="input-wrap">
+            <input id="passwordInput" class="input mono" type="password" name="password" autocomplete="current-password" required placeholder="输入强口令">
+            <button type="button" class="reveal-btn" id="togglePwdBtn" aria-expanded="false">显示</button>
+          </div>
+        </div>
+
+        <label class="check-row">
+          <input type="checkbox" id="rememberSession" checked>
+          <span>当前标签页保持解锁（关闭标签页自动清除）</span>
+        </label>
+
+        <p id="loginError" class="error-msg hidden" role="alert"></p>
+
+        <button type="submit" id="unlockBtn" class="btn btn-primary btn-full">解锁控制台</button>
+      </form>
+
+      <div class="login-foot">AES-256-GCM · PBKDF2-SHA256 本地解密 · 仓库零明文</div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD VIEW (empty until decrypted in memory) -->
+  <div id="dashView" class="dash-wrap hidden">
+    <header class="dash-header">
+      <div class="dash-title-group">
+        <h1>节点订阅控制台</h1>
+        <div class="dash-meta">
+          <span class="badge badge-ok"><span class="dot"></span>已本地解密</span>
+          <span id="metaUser" class="badge"></span>
+          <span id="metaUpdated" class="badge"></span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn" id="dashThemeBtn">切换主题</button>
+        <button type="button" class="btn" id="lockBtn">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          锁定退出
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section aria-labelledby="sec-traffic">
+        <h2 id="sec-traffic">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Lightlayer LA 实时流量监控
+        </h2>
+        <div class="panel traffic-panel">
+          <div class="traffic-top">
+            <div>
+              <div id="trafficMain" class="traffic-numbers">等待刷新实时流量…</div>
+              <div id="trafficSub" class="traffic-sub">套餐为 20 Mbps 不限流量（10 TB 仅作进度条参考上限）</div>
+            </div>
+            <button type="button" class="btn" id="refreshTrafficBtn">刷新用量</button>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div id="trafficBar" class="progress-fill"></div>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="sec-subs">
+        <h2 id="sec-subs">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          一键订阅与扫码导入
+        </h2>
+        <div id="subList" class="panel sub-list"></div>
+      </section>
+
+      <section aria-labelledby="sec-sync">
+        <h2 id="sec-sync">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>
+          多设备同步与 DE&amp;US 路由分工
+        </h2>
+        <div id="syncGrid" class="sync-grid"></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>本地内存解密渲染 · 刷新或关闭标签页不残留明文</span>
+      <span>禁止搜索引擎索引</span>
+    </footer>
+  </div>
+
+  <script id="vault-data" type="application/json">/*__VAULT_PAYLOAD__*/null</script>
+  <script>
+    (function () {
+      const SESSION_KEY = "sub_hub_session_v1";
+      const THEME_KEY = "sub_hub_theme_v1";
+      const vaultEnvelope = JSON.parse(document.getElementById("vault-data").textContent || "null");
+
+      const root = document.documentElement;
+      const loginView = document.getElementById("loginView");
+      const dashView = document.getElementById("dashView");
+      const loginForm = document.getElementById("loginForm");
+      const usernameInput = document.getElementById("usernameInput");
+      const passwordInput = document.getElementById("passwordInput");
+      const togglePwdBtn = document.getElementById("togglePwdBtn");
+      const rememberSession = document.getElementById("rememberSession");
+      const loginError = document.getElementById("loginError");
+      const unlockBtn = document.getElementById("unlockBtn");
+
+      let currentVault = null;
+
+      // Theme helper
+      function safeGet(store, key) { try { return store.getItem(key); } catch (e) { return null; } }
+      function safeSet(store, key, val) { try { store.setItem(key, val); } catch (e) {} }
+      function safeRemove(store, key) { try { store.removeItem(key); } catch (e) {} }
+
+      function effectiveTheme() {
+        const attr = root.getAttribute("data-theme");
+        if (attr === "dark" || attr === "light") return attr;
+        return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      function syncThemeBtns() {
+        const label = effectiveTheme() === "dark" ? "浅色模式" : "深色模式";
+        document.getElementById("loginThemeBtn").textContent = label;
+        document.getElementById("dashThemeBtn").textContent = label;
+      }
+      function toggleTheme() {
+        const next = effectiveTheme() === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        safeSet(localStorage, THEME_KEY, next);
+        syncThemeBtns();
+      }
+      const savedTheme = safeGet(localStorage, THEME_KEY);
+      if (savedTheme === "dark" || savedTheme === "light") root.setAttribute("data-theme", savedTheme);
+      syncThemeBtns();
+      document.getElementById("loginThemeBtn").addEventListener("click", toggleTheme);
+      document.getElementById("dashThemeBtn").addEventListener("click", toggleTheme);
+
+      // Password reveal toggle
+      togglePwdBtn.addEventListener("click", function () {
+        const isPwd = passwordInput.type === "password";
+        passwordInput.type = isPwd ? "text" : "password";
+        togglePwdBtn.textContent = isPwd ? "隐藏" : "显示";
+        togglePwdBtn.setAttribute("aria-expanded", isPwd ? "true" : "false");
+      });
+
+      // Base64 -> Uint8Array
+      function b64ToBytes(str) {
+        const bin = atob(str);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+      }
+
+      async function decryptVault(username, password) {
+        if (!vaultEnvelope || !vaultEnvelope.ct) {
+          throw new Error("未检测到加密数据块，请先运行封包脚本。");
+        }
+        if (!window.crypto || !window.crypto.subtle) {
+          throw new Error("当前浏览器环境不支持 Web Crypto API（请通过 HTTPS 或现代浏览器打开）。");
+        }
+        const enc = new TextEncoder();
+        const keyMaterial = await crypto.subtle.importKey(
+          "raw",
+          enc.encode(username + ":" + password),
+          "PBKDF2",
+          false,
+          ["deriveKey"]
+        );
+        const aesKey = await crypto.subtle.deriveKey(
+          {
+            name: "PBKDF2",
+            salt: b64ToBytes(vaultEnvelope.salt),
+            iterations: vaultEnvelope.iter || 600000,
+            hash: "SHA-256"
+          },
+          keyMaterial,
+          { name: "AES-GCM", length: 256 },
+          false,
+          ["decrypt"]
+        );
+        const plainBuf = await crypto.subtle.decrypt(
+          { name: "AES-GCM", iv: b64ToBytes(vaultEnvelope.iv) },
+          aesKey,
+          b64ToBytes(vaultEnvelope.ct)
+        );
+        return JSON.parse(new TextDecoder().decode(plainBuf));
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text).catch(function () { return fallbackCopy(text); });
+        }
+        return Promise.resolve(fallbackCopy(text));
+      }
+      function fallbackCopy(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+
+      function bindCopyBtn(btn, text) {
+        const orig = btn.textContent;
+        btn.addEventListener("click", function () {
+          copyText(text).then(function () {
+            btn.textContent = "已复制";
+            btn.classList.add("copied");
+            setTimeout(function () {
+              btn.textContent = orig;
+              btn.classList.remove("copied");
+            }, 1500);
+          });
+        });
+      }
+
+      function formatBytes(bytes) {
+        const units = ["B", "KB", "MB", "GB", "TB"];
+        let v = Number(bytes) || 0;
+        let i = 0;
+        while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+        return v.toFixed(i >= 2 ? 2 : 0) + " " + units[i];
+      }
+
+      async function fetchLightlayerTraffic() {
+        const mainEl = document.getElementById("trafficMain");
+        const subEl = document.getElementById("trafficSub");
+        const barEl = document.getElementById("trafficBar");
+        const ll = (currentVault && currentVault.nodes || []).find(function (n) { return n.statsUrl; });
+        if (!ll) {
+          mainEl.textContent = "未配置实时流量接口";
+          return;
+        }
+        if (location.protocol === "file:") {
+          mainEl.textContent = "本地离线预览模式（部署到 https://newshawn.github.io/sub-hub/ 后自动拉取实时用量）";
+          subEl.textContent = "服务端 CORS 已限定仅允许 https://newshawn.github.io 来源读取";
+          barEl.style.width = "1%";
+          return;
+        }
+        mainEl.textContent = "正在拉取 Lightlayer 实时用量…";
+        try {
+          const resp = await fetch(ll.statsUrl, { cache: "no-store" });
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
+          const data = await resp.json();
+          const up = Number(data.upload_bytes || 0);
+          const dn = Number(data.download_bytes || 0);
+          const used = up + dn;
+          const totalBytes = 10995116277760;
+          const pct = Math.min(100, Math.max(0.5, (used / totalBytes) * 100));
+          mainEl.textContent = "已用 " + formatBytes(used) + "（上传 " + formatBytes(up) + " · 下载 " + formatBytes(dn) + "）";
+          subEl.textContent = "不限流量套餐 · 10 TB 参考条 · 到期日 2027-11-29";
+          barEl.style.width = pct.toFixed(2) + "%";
+        } catch (err) {
+          mainEl.textContent = "暂无法直连拉取实时用量（不影响复制订阅）";
+          subEl.textContent = "可在 FlClash 的 Lightlayer 独立卡片中直接刷新查看";
+        }
+      }
+
+      function createQrSvg(qr) {
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("viewBox", qr.viewBox || "0 0 37 37");
+        svg.setAttribute("role", "img");
+        svg.setAttribute("aria-label", "订阅二维码");
+        const bg = document.createElementNS(ns, "rect");
+        bg.setAttribute("x", "0"); bg.setAttribute("y", "0");
+        bg.setAttribute("width", "37"); bg.setAttribute("height", "37");
+        bg.setAttribute("fill", "#ffffff");
+        const path = document.createElementNS(ns, "path");
+        path.setAttribute("style", "stroke:#000000");
+        path.setAttribute("transform", qr.transform || "translate(2,2.5)");
+        path.setAttribute("d", qr.d);
+        svg.appendChild(bg);
+        svg.appendChild(path);
+        return svg;
+      }
+
+      function renderDashboard(vault, username) {
+        currentVault = vault;
+        document.getElementById("metaUser").textContent = "账号：" + username;
+        document.getElementById("metaUpdated").textContent = "封包日期：" + (vault.updated || "");
+
+        // Render subscription cards
+        const subList = document.getElementById("subList");
+        subList.textContent = "";
+        (vault.nodes || []).forEach(function (node) {
+          const item = document.createElement("div");
+          item.className = "sub-item";
+
+          const head = document.createElement("div");
+          head.className = "sub-head";
+          const nameRow = document.createElement("div");
+          nameRow.className = "sub-name-row";
+          const h3 = document.createElement("h3");
+          h3.className = "sub-name";
+          h3.textContent = node.name;
+          nameRow.appendChild(h3);
+          (node.tags || []).forEach(function (tag, idx) {
+            const sp = document.createElement("span");
+            sp.className = idx === 0 ? "badge badge-accent" : "badge";
+            sp.textContent = tag;
+            nameRow.appendChild(sp);
+          });
+          head.appendChild(nameRow);
+          item.appendChild(head);
+
+          const desc = document.createElement("p");
+          desc.className = "sub-desc";
+          desc.textContent = node.desc || "";
+          item.appendChild(desc);
+
+          const urlBar = document.createElement("div");
+          urlBar.className = "url-bar";
+          const urlCode = document.createElement("div");
+          urlCode.className = "url-code";
+          urlCode.textContent = node.subUrl;
+          urlBar.appendChild(urlCode);
+
+          const btnRow = document.createElement("div");
+          btnRow.className = "btn-row";
+
+          const copySubBtn = document.createElement("button");
+          copySubBtn.type = "button";
+          copySubBtn.className = "btn btn-primary";
+          copySubBtn.textContent = "一键复制订阅";
+          bindCopyBtn(copySubBtn, node.subUrl);
+          btnRow.appendChild(copySubBtn);
+
+          if (node.vlessUri) {
+            const copyVlessBtn = document.createElement("button");
+            copyVlessBtn.type = "button";
+            copyVlessBtn.className = "btn";
+            copyVlessBtn.textContent = "复制 VLESS";
+            bindCopyBtn(copyVlessBtn, node.vlessUri);
+            btnRow.appendChild(copyVlessBtn);
+          }
+
+          let qrDrawer = null;
+          if (node.qr) {
+            const qrBtn = document.createElement("button");
+            qrBtn.type = "button";
+            qrBtn.className = "btn";
+            qrBtn.textContent = "扫码二维码";
+            qrBtn.setAttribute("aria-expanded", "false");
+
+            qrDrawer = document.createElement("div");
+            qrDrawer.className = "qr-drawer hidden";
+            const qrBox = document.createElement("div");
+            qrBox.className = "qr-box";
+            qrBox.appendChild(createQrSvg(node.qr));
+            const qrCap = document.createElement("div");
+            qrCap.className = "qr-caption";
+            qrCap.textContent = "使用手机端 FlClash / Clash Meta 扫描该二维码，直接导入 " + node.name + " 订阅与流量卡片。";
+            qrDrawer.appendChild(qrBox);
+            qrDrawer.appendChild(qrCap);
+
+            qrBtn.addEventListener("click", function () {
+              const hidden = qrDrawer.classList.toggle("hidden");
+              qrBtn.textContent = hidden ? "扫码二维码" : "收起二维码";
+              qrBtn.setAttribute("aria-expanded", hidden ? "false" : "true");
+            });
+            btnRow.appendChild(qrBtn);
+          }
+
+          urlBar.appendChild(btnRow);
+          item.appendChild(urlBar);
+          if (qrDrawer) item.appendChild(qrDrawer);
+          subList.appendChild(item);
+        });
+
+        // Render sync & routing section
+        const syncGrid = document.getElementById("syncGrid");
+        syncGrid.textContent = "";
+
+        const davCard = document.createElement("div");
+        davCard.className = "panel sync-card";
+        const davH = document.createElement("h3");
+        davH.textContent = "坚果云 WebDAV 全量同步（全部 5 卡片）";
+        davCard.appendChild(davH);
+
+        const davBar = document.createElement("div");
+        davBar.className = "url-bar";
+        const davCode = document.createElement("div");
+        davCode.className = "url-code";
+        davCode.textContent = (vault.webdav && vault.webdav.url) || "https://dav.jianguoyun.com/dav/";
+        const davBtn = document.createElement("button");
+        davBtn.type = "button";
+        davBtn.className = "btn";
+        davBtn.textContent = "复制地址";
+        bindCopyBtn(davBtn, davCode.textContent);
+        davBar.appendChild(davCode);
+        davBar.appendChild(davBtn);
+        davCard.appendChild(davBar);
+
+        const davOl = document.createElement("ol");
+        ((vault.webdav && vault.webdav.steps) || []).forEach(function (st) {
+          const li = document.createElement("li");
+          li.textContent = st;
+          davOl.appendChild(li);
+        });
+        davCard.appendChild(davOl);
+        syncGrid.appendChild(davCard);
+
+        const routeCard = document.createElement("div");
+        routeCard.className = "panel sync-card";
+        const routeH = document.createElement("h3");
+        routeH.textContent = "DE&US 主配置策略分工";
+        routeCard.appendChild(routeH);
+        const routeUl = document.createElement("ul");
+        (vault.routingNotes || []).forEach(function (note) {
+          const li = document.createElement("li");
+          li.textContent = note;
+          routeUl.appendChild(li);
+        });
+        routeCard.appendChild(routeUl);
+        syncGrid.appendChild(routeCard);
+
+        loginView.classList.add("hidden");
+        dashView.classList.remove("hidden");
+        fetchLightlayerTraffic();
+      }
+
+      function lockPortal() {
+        currentVault = null;
+        safeRemove(sessionStorage, SESSION_KEY);
+        document.getElementById("subList").textContent = "";
+        document.getElementById("syncGrid").textContent = "";
+        passwordInput.value = "";
+        dashView.classList.add("hidden");
+        loginView.classList.remove("hidden");
+        passwordInput.focus();
+      }
+
+      document.getElementById("lockBtn").addEventListener("click", lockPortal);
+      document.getElementById("refreshTrafficBtn").addEventListener("click", fetchLightlayerTraffic);
+
+      loginForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        loginError.classList.add("hidden");
+        const u = usernameInput.value.trim();
+        const p = passwordInput.value;
+        if (!u || !p) return;
+
+        unlockBtn.disabled = true;
+        unlockBtn.textContent = "正在本地解密…";
+        try {
+          const vault = await decryptVault(u, p);
+          if (rememberSession.checked) {
+            safeSet(sessionStorage, SESSION_KEY, JSON.stringify({ u: u, p: p }));
+          } else {
+            safeRemove(sessionStorage, SESSION_KEY);
+          }
+          renderDashboard(vault, u);
+        } catch (err) {
+          loginError.textContent = "账号或口令不正确，无法解密配置。";
+          loginError.classList.remove("hidden");
+        } finally {
+          unlockBtn.disabled = false;
+          unlockBtn.textContent = "解锁控制台";
+        }
+      });
+
+      // Auto-restore within same tab session if opted in
+      (async function tryRestore() {
+        const raw = safeGet(sessionStorage, SESSION_KEY);
+        if (!raw) return;
+        try {
+          const saved = JSON.parse(raw);
+          if (saved && saved.u && saved.p) {
+            const vault = await decryptVault(saved.u, saved.p);
+            renderDashboard(vault, saved.u);
+          }
+        } catch (e) {
+          safeRemove(sessionStorage, SESSION_KEY);
+        }
+      })();
+    })();
+  </script>
+</body>
+</html>

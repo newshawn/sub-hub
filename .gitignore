@@ -1,0 +1,5 @@
+vault.local.json
+.qr_tmp.json
+.passphrase.local
+.DS_Store
+*.bak
