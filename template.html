@@ -686,7 +686,7 @@
                   <th>浙江电信</th>
                   <th>浙江联通</th>
                   <th>浙江移动</th>
-                  <th>外部 TCP 443</th>
+                  <th>443 端口存活</th>
                   <th>最近上报</th>
                 </tr>
               </thead>
@@ -751,7 +751,7 @@
         <div class="sec-head">
           <h2 id="sec-subs">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-            本机 1-RTT 准 Ping 与一键订阅
+            浙江纯 Ping、本机直连与一键订阅
           </h2>
         </div>
         <div id="subList" class="panel sub-list"></div>
@@ -944,7 +944,7 @@
         }
       }
 
-      // Warmup 1 connection + 2 keep-alive measurements -> min 1-RTT (eliminates 2 extra TCP+TLS handshake RTTs)
+      // Warmup 1 connection + 2 keep-alive HEAD measurements -> min 1-RTT (0-byte body keeps HTTP/1.1 & HTTP/2 sockets reusable)
       async function probeLocalNode(node) {
         const locEl = document.getElementById("loc-" + node.id);
         setBadge(locEl, "预热测速…", "");
@@ -954,7 +954,7 @@
           const timer = setTimeout(function () { ctrl.abort(); }, timeoutMs);
           const t0 = performance.now();
           try {
-            await fetch(targetUrl, { mode: "no-cors", cache: "no-store", signal: ctrl.signal });
+            await fetch(targetUrl, { method: "HEAD", mode: "no-cors", cache: "no-store", signal: ctrl.signal });
             clearTimeout(timer);
             return Math.max(1, Math.round(performance.now() - t0));
           } catch (e) {
@@ -966,8 +966,10 @@
         try {
           // 1. Warmup (TCP + TLS handshake)
           await singleFetch(4500);
+          await new Promise(function (r) { setTimeout(r, 60); });
           // 2. Two warm 1-RTT probes on kept-alive connection
           const r1 = await singleFetch(3500);
+          await new Promise(function (r) { setTimeout(r, 40); });
           const r2 = await singleFetch(3500);
           const best = Math.min(r1, r2);
           let label = (best > 350 ? "偏慢 · " : "在线 · ") + best + " ms";
@@ -1037,7 +1039,8 @@
           const tdTcp = document.createElement("td");
           const tp = tcp[nid];
           if (tp && tp.ok) {
-            tdTcp.textContent = "在线 · " + tp.ms + " ms";
+            tdTcp.textContent = "在线";
+            tdTcp.title = "443 端口存活（仅表示端口可连，非国内延迟）";
             tdTcp.style.color = "var(--ok)";
           } else if (tp) {
             tdTcp.textContent = "离线";
@@ -1052,6 +1055,22 @@
           tdSeen.style.color = "var(--text-muted)";
           tr.appendChild(tdSeen);
           tbody.appendChild(tr);
+
+          // Sync Zhejiang 3-ISP pure ICMP summary onto each subscription card
+          const cardIspEl = document.getElementById("ispcard-" + nid);
+          if (cardIspEl) {
+            const parts = [];
+            if (sm.ct && sm.ct.latest_ms != null) parts.push("电信 " + Math.round(sm.ct.latest_ms));
+            if (sm.cu && sm.cu.latest_ms != null) parts.push("联通 " + Math.round(sm.cu.latest_ms));
+            if (sm.cm && sm.cm.latest_ms != null) parts.push("移动 " + Math.round(sm.cm.latest_ms));
+            if (parts.length > 0) {
+              setBadge(cardIspEl, parts.join(" · ") + " ms", nd.fresh ? "badge-ok" : "badge-warn");
+            } else if (nd.last_ts) {
+              setBadge(cardIspEl, "探测超时", "badge-warn");
+            } else {
+              setBadge(cardIspEl, "待接入", "");
+            }
+          }
         });
 
         // Active node detail
@@ -1264,14 +1283,14 @@
           tsBadge.textContent = "本地预览";
           renderIspSection(null);
           nodes.forEach(function (n) {
-            setBadge(document.getElementById("rem-" + n.id), "仅线上启用", "");
+            setBadge(document.getElementById("ispcard-" + n.id), "仅线上启用", "");
             probeState[n.id] = Object.assign(probeState[n.id] || {}, { remote: { status: "na" } });
             updateDiagnosis(n.id);
           });
           return;
         }
 
-        nodes.forEach(function (n) { setBadge(document.getElementById("rem-" + n.id), "探测中…", ""); });
+        nodes.forEach(function (n) { setBadge(document.getElementById("ispcard-" + n.id), "拉取中…", ""); });
         mainEl.textContent = "正在拉取 Lightlayer 实时流量与探针…";
         psMainEl.textContent = "正在拉取 PanstarCloud 只读流量与状态…";
 
@@ -1348,13 +1367,10 @@
           const tcp = data.tcp_probes || {};
           nodes.forEach(function (n) {
             const r = tcp[n.id];
-            const remEl = document.getElementById("rem-" + n.id);
             if (r && r.ok) {
               probeState[n.id] = Object.assign(probeState[n.id] || {}, { remote: { status: "ok", ms: r.ms } });
-              setBadge(remEl, "在线 · " + r.ms + " ms", "badge-ok");
             } else {
               probeState[n.id] = Object.assign(probeState[n.id] || {}, { remote: { status: "offline", ms: null } });
-              setBadge(remEl, "离线 / 超时", "badge-danger");
             }
             updateDiagnosis(n.id);
           });
@@ -1363,11 +1379,11 @@
           tsBadge.textContent = "最近探测 " + new Date().toTimeString().slice(0, 8);
         } catch (err) {
           mainEl.textContent = "无法连接 Lightlayer 汇聚探针（不影响复制订阅）";
-          subEl.textContent = "可查看下方「本机 1-RTT」测速结果判断连通性";
+          subEl.textContent = "可查看下方「本机直连 (1-RTT)」测速结果判断连通性";
           hostStrip.textContent = "主机健康：汇聚探针请求失败";
           tsBadge.textContent = "探针超时";
           nodes.forEach(function (n) {
-            setBadge(document.getElementById("rem-" + n.id), "探针不可达", "badge-warn");
+            setBadge(document.getElementById("ispcard-" + n.id), "汇聚探针超时", "badge-warn");
             probeState[n.id] = Object.assign(probeState[n.id] || {}, { remote: { status: "na" } });
             updateDiagnosis(n.id);
           });
@@ -1469,29 +1485,29 @@
 
           const probeStrip = document.createElement("div");
           probeStrip.className = "probe-strip";
+          const ispCell = document.createElement("span");
+          ispCell.className = "probe-cell";
+          ispCell.appendChild(document.createTextNode("浙江纯 Ping："));
+          const ispBadge = document.createElement("span");
+          ispBadge.id = "ispcard-" + node.id;
+          ispBadge.className = "badge";
+          ispBadge.textContent = "同步中…";
+          ispCell.appendChild(ispBadge);
+          probeStrip.appendChild(ispCell);
+
+          const sep = document.createElement("span");
+          sep.className = "probe-sep"; sep.textContent = "|";
+          probeStrip.appendChild(sep);
+
           const locCell = document.createElement("span");
           locCell.className = "probe-cell";
-          locCell.appendChild(document.createTextNode("本机 1-RTT："));
+          locCell.appendChild(document.createTextNode("本机直连 (1-RTT)："));
           const locBadge = document.createElement("span");
           locBadge.id = "loc-" + node.id;
           locBadge.className = "badge";
           locBadge.textContent = "测速中…";
           locCell.appendChild(locBadge);
           probeStrip.appendChild(locCell);
-
-          const sep = document.createElement("span");
-          sep.className = "probe-sep"; sep.textContent = "|";
-          probeStrip.appendChild(sep);
-
-          const remCell = document.createElement("span");
-          remCell.className = "probe-cell";
-          remCell.appendChild(document.createTextNode("外部 TCP 443："));
-          const remBadge = document.createElement("span");
-          remBadge.id = "rem-" + node.id;
-          remBadge.className = "badge";
-          remBadge.textContent = "等待…";
-          remCell.appendChild(remBadge);
-          probeStrip.appendChild(remCell);
           item.appendChild(probeStrip);
 
           const desc = document.createElement("p");

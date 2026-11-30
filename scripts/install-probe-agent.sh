@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Lightweight 5-minute Zhejiang 3-ISP ICMP Ping Reporter Agent installer.
-# Usage (run as root on PanstarCloud / Akkocloud):
-#   NODE_ID=panstar HUB_REPORT_URL="https://.../report" PROBE_TOKEN="..." bash install-probe-agent.sh
+# Sandboxed 5-minute Zhejiang 3-ISP ICMP Ping Reporter Agent installer.
+# Zero modifications to existing services (3x-ui / Xray / Nginx / firewall / sysctl).
+# Usage (run as root on Debian/Ubuntu with systemd >= 250):
+#   NODE_ID=panstar HUB_REPORT_URL="https://.../probe-ingest/..." PROBE_TOKEN="..." bash install-probe-agent.sh
 set -euo pipefail
 
 NODE_ID="${NODE_ID:?Set NODE_ID (panstar or akko)}"
@@ -26,7 +27,6 @@ import re
 import subprocess
 import urllib.request
 
-CFG_FILE = "/etc/isp-probe-agent.json"
 ISP_TARGETS = {
     "ct": "115.236.101.1",   # Zhejiang Telecom (Hangzhou)
     "cu": "60.12.1.1",       # Zhejiang Unicom (Hangzhou)
@@ -34,10 +34,21 @@ ISP_TARGETS = {
 }
 
 
+def load_cfg() -> dict:
+    cred_dir = os.environ.get("CREDENTIALS_DIRECTORY")
+    if cred_dir:
+        cred_path = os.path.join(cred_dir, "probe_cfg")
+        if os.path.isfile(cred_path):
+            with open(cred_path, "r", encoding="utf-8") as f:
+                return json.load(f)
+    with open("/etc/isp-probe-agent.json", "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
 def icmp_ping(ip: str) -> dict:
     try:
         res = subprocess.run(
-            ["ping", "-n", "-c", "5", "-i", "0.3", "-W", "2", "-q", ip],
+            ["/usr/bin/ping", "-n", "-c", "5", "-i", "0.3", "-W", "2", "-q", ip],
             capture_output=True,
             text=True,
             timeout=15,
@@ -78,9 +89,7 @@ def host_stats() -> dict:
 
 
 def main():
-    with open(CFG_FILE, "r", encoding="utf-8") as f:
-        cfg = json.load(f)
-
+    cfg = load_cfg()
     payload = {"node_id": cfg["node_id"], "host": host_stats()}
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
         futs = {k: pool.submit(icmp_ping, ip) for k, ip in ISP_TARGETS.items()}
@@ -108,12 +117,28 @@ chmod 755 /usr/local/bin/isp-probe-agent.py
 
 cat > /etc/systemd/system/isp-probe-agent.service << 'EOF'
 [Unit]
-Description=5-minute Zhejiang 3-ISP ICMP Ping Reporter Agent
+Description=5-minute Zhejiang 3-ISP ICMP Ping Reporter Agent (Sandboxed)
 After=network-online.target
 
 [Service]
 Type=oneshot
+DynamicUser=yes
+LoadCredential=probe_cfg:/etc/isp-probe-agent.json
 ExecStart=/usr/bin/python3 /usr/local/bin/isp-probe-agent.py
+CapabilityBoundingSet=CAP_NET_RAW
+AmbientCapabilities=CAP_NET_RAW
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+InaccessiblePaths=-/etc/x-ui
+RestrictAddressFamilies=AF_INET AF_INET6
+MemoryMax=64M
+CPUQuota=10%
+TimeoutStartSec=25s
 EOF
 
 cat > /etc/systemd/system/isp-probe-agent.timer << 'EOF'
@@ -132,5 +157,6 @@ EOF
 
 systemctl daemon-reload
 systemctl enable --now isp-probe-agent.timer
-python3 /usr/local/bin/isp-probe-agent.py
-echo "[ok] isp-probe-agent installed and first report sent for NODE_ID=${NODE_ID}"
+systemctl start isp-probe-agent.service
+journalctl -u isp-probe-agent.service -n 5 --no-pager
+echo "[ok] sandboxed isp-probe-agent installed and first report sent for NODE_ID=${NODE_ID}"
