@@ -675,8 +675,8 @@
         </div>
 
         <label class="check-row">
-          <input type="checkbox" id="rememberSession" checked>
-          <span>当前标签页保持解锁（关闭标签页自动清除）</span>
+          <input type="checkbox" id="rememberSession">
+          <span>当前标签页保持解锁（仅存派生密钥，关闭标签页自动清除）</span>
         </label>
 
         <p id="loginError" class="error-msg hidden" role="alert"></p>
@@ -931,17 +931,36 @@
       let sessionGen = 0;
       let isUnlocking = false;
       let activeProbeAbort = null;
+      let sessionKeyWritten = false;
       const probeState = {};
 
       function isValidMs(v) { return typeof v === "number" && Number.isFinite(v) && v >= 0; }
-      function isValidTs(v) { return typeof v === "number" && Number.isFinite(v) && v > 0; }
+      function isValidLoss(v) { return typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 100; }
+      function isValidTs(v) { return typeof v === "number" && Number.isFinite(v) && v > 0 && v <= 8640000000000; }
 
       function getStore(kind) {
         try { return kind === "session" ? window.sessionStorage : window.localStorage; } catch (e) { return null; }
       }
       function safeGet(kind, key) { try { const s = getStore(kind); return s ? s.getItem(key) : null; } catch (e) { return null; } }
-      function safeSet(kind, key, val) { try { const s = getStore(kind); if (s) s.setItem(key, val); } catch (e) {} }
-      function safeRemove(kind, key) { try { const s = getStore(kind); if (s) s.removeItem(key); } catch (e) {} }
+      function safeSet(kind, key, val) {
+        try {
+          const s = getStore(kind);
+          if (!s) return false;
+          s.setItem(key, val);
+          return s.getItem(key) === val;
+        } catch (e) { return false; }
+      }
+      function safeRemove(kind, key) {
+        try {
+          const s = getStore(kind);
+          if (!s) return kind === "session" ? !sessionKeyWritten : true;
+          s.removeItem(key);
+          return s.getItem(key) === null;
+        } catch (e) {
+          try { const s = getStore(kind); if (s) s.setItem(key, ""); } catch (e2) {}
+          return false;
+        }
+      }
 
       function effectiveTheme() {
         const attr = root.getAttribute("data-theme");
@@ -990,7 +1009,18 @@
         return bytes;
       }
 
-      async function decryptVault(username, password) {
+      function bytesToB64(bytes) {
+        let bin = "";
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin);
+      }
+
+      async function decryptWithAesKey(aesKey) {
+        const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(vaultEnvelope.iv) }, aesKey, b64ToBytes(vaultEnvelope.ct));
+        return JSON.parse(new TextDecoder().decode(plainBuf));
+      }
+
+      async function decryptVault(username, password, exportKey) {
         if (!vaultEnvelope || !vaultEnvelope.ct) throw new Error("未检测到加密数据块。");
         if (!window.crypto || !window.crypto.subtle) throw new Error("当前浏览器环境不支持 Web Crypto API。");
         const enc = new TextEncoder();
@@ -999,11 +1029,23 @@
           { name: "PBKDF2", salt: b64ToBytes(vaultEnvelope.salt), iterations: vaultEnvelope.iter || 600000, hash: "SHA-256" },
           keyMaterial,
           { name: "AES-GCM", length: 256 },
-          false,
+          Boolean(exportKey),
           ["decrypt"]
         );
-        const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(vaultEnvelope.iv) }, aesKey, b64ToBytes(vaultEnvelope.ct));
-        return JSON.parse(new TextDecoder().decode(plainBuf));
+        const vault = await decryptWithAesKey(aesKey);
+        let sessionKeyB64 = null;
+        if (exportKey) {
+          const rawKey = new Uint8Array(await crypto.subtle.exportKey("raw", aesKey));
+          sessionKeyB64 = bytesToB64(rawKey);
+        }
+        return { vault: vault, sessionKeyB64: sessionKeyB64 };
+      }
+
+      async function decryptVaultWithSessionKey(sessionKeyB64) {
+        if (!vaultEnvelope || !vaultEnvelope.ct) throw new Error("未检测到加密数据块。");
+        if (!window.crypto || !window.crypto.subtle) throw new Error("当前浏览器环境不支持 Web Crypto API。");
+        const aesKey = await crypto.subtle.importKey("raw", b64ToBytes(sessionKeyB64), { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+        return decryptWithAesKey(aesKey);
       }
 
       function copyText(text) {
@@ -1043,14 +1085,15 @@
       }
 
       function fmtHM(ts) {
-        if (!ts) return "--:--";
+        if (!isValidTs(ts)) return "--:--";
         const d = new Date(ts * 1000);
+        if (!Number.isFinite(d.getTime())) return "--:--";
         return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
       }
 
       function fmtAgo(ts) {
-        if (!ts) return "未上报";
-        const diff = Math.max(0, Math.floor(Date.now() / 1000) - ts);
+        if (!isValidTs(ts)) return "未上报";
+        const diff = Math.max(0, Math.floor(Date.now() / 1000) - Math.floor(ts));
         if (diff < 60) return diff + " 秒前";
         if (diff < 3600) return Math.floor(diff / 60) + " 分钟前";
         return Math.floor(diff / 3600) + " 小时前";
@@ -1160,16 +1203,19 @@
       }
 
       function getIspColors() {
-        const cs = getComputedStyle(document.documentElement);
         return {
-          ct: cs.getPropertyValue("--ct").trim() || "#2563eb",
-          cu: cs.getPropertyValue("--cu").trim() || "#d97706",
-          cm: cs.getPropertyValue("--cm").trim() || "#059669",
-          surface: cs.getPropertyValue("--surface").trim() || "#ffffff",
-          grid: cs.getPropertyValue("--border").trim() || "#e2e0d7",
-          text: cs.getPropertyValue("--text-muted").trim() || "#71717a",
-          ink: cs.getPropertyValue("--text-secondary").trim() || "#52525b"
+          ct: "var(--ct)",
+          cu: "var(--cu)",
+          cm: "var(--cm)",
+          surface: "var(--surface)",
+          grid: "var(--border)",
+          text: "var(--text-muted)",
+          ink: "var(--text-secondary)"
         };
+      }
+
+      function isNodeFresh(nd) {
+        return Boolean(nd && nd.fresh === true);
       }
 
       function getEligibleNodes(data) {
@@ -1178,7 +1224,7 @@
         return NODE_IDS.filter(function (nid) {
           const online = Boolean(tcp[nid] && tcp[nid].ok === true);
           const nd = nodesMap[nid];
-          const hasData = Boolean(nd && Array.isArray(nd.history) && nd.history.some(function (p) {
+          const hasData = Boolean(nd && isNodeFresh(nd) && Array.isArray(nd.history) && nd.history.some(function (p) {
             return p && isValidTs(p.ts) && ISP_KEYS.some(function (k) { return p[k] && isValidMs(p[k].avg_ms); });
           }));
           return online && hasData;
@@ -1256,7 +1302,6 @@
         const tcp = (data && data.tcp_probes) || {};
         const nodesMap = (isp && isp.nodes) || {};
         const eligible = getEligibleNodes(data);
-        const excludedCount = NODE_IDS.length - eligible.length;
 
         // Update tab status dots
         NODE_IDS.forEach(function (nid) {
@@ -1264,7 +1309,7 @@
           const dot = document.getElementById("tabdot-" + nid);
           if (!dot) return;
           const online = Boolean(tcp[nid] && tcp[nid].ok === true);
-          if (online && nd && nd.fresh) dot.style.color = "var(--ok)";
+          if (online && isNodeFresh(nd)) dot.style.color = "var(--ok)";
           else if (nd && nd.last_ts) dot.style.color = "var(--warn)";
           else dot.style.color = "var(--text-muted)";
         });
@@ -1299,14 +1344,15 @@
         const tbody = document.getElementById("compareBody");
         const onlyOnline = Boolean(onlyOnlineCb && onlyOnlineCb.checked);
         tbody.textContent = "";
-        let hiddenCount = 0;
+        let hiddenOffline = 0;
+        let hiddenUnknown = 0;
 
         NODE_IDS.forEach(function (nid) {
           const nd = nodesMap[nid] || {};
           const sm = nd.summary || {};
           const tp = tcp[nid];
-          const hasTcp = Boolean(tp);
-          const isOnline = Boolean(tp && tp.ok === true);
+          const hasTcp = Boolean(tp && typeof tp.ok === "boolean");
+          const isOnline = Boolean(hasTcp && tp.ok === true);
 
           // Always sync Zhejiang 3-ISP pure ICMP summary onto each subscription card
           const cardIspEl = document.getElementById("ispcard-" + nid);
@@ -1316,7 +1362,7 @@
             if (sm.cu && isValidMs(sm.cu.latest_ms)) parts.push("联通 " + Math.round(sm.cu.latest_ms));
             if (sm.cm && isValidMs(sm.cm.latest_ms)) parts.push("移动 " + Math.round(sm.cm.latest_ms));
             if (parts.length > 0) {
-              setBadge(cardIspEl, parts.join(" · ") + " ms", nd.fresh ? "badge-ok" : "badge-warn");
+              setBadge(cardIspEl, parts.join(" · ") + " ms", isNodeFresh(nd) ? "badge-ok" : "badge-warn");
             } else if (nd.last_ts) {
               setBadge(cardIspEl, "探测超时", "badge-warn");
             } else if (data) {
@@ -1325,7 +1371,8 @@
           }
 
           if (onlyOnline && data && !isOnline) {
-            hiddenCount++;
+            if (hasTcp) hiddenOffline++;
+            else hiddenUnknown++;
             return;
           }
 
@@ -1338,7 +1385,8 @@
             const td = document.createElement("td");
             const m = sm[k];
             if (m && isValidMs(m.latest_ms)) {
-              td.textContent = m.latest_ms + " ms" + (m.latest_loss > 0 ? " (" + m.latest_loss + "%丢)" : "");
+              const lossTxt = (isValidLoss(m.latest_loss) && m.latest_loss > 0) ? (" (" + m.latest_loss + "%丢)") : "";
+              td.textContent = m.latest_ms + " ms" + lossTxt;
               if (bestByIsp[k] && bestByIsp[k].indexOf(nid) !== -1) {
                 td.className = "cell-best";
                 const tag = document.createElement("span");
@@ -1362,25 +1410,29 @@
             tdTcp.textContent = "离线";
             tdTcp.style.color = "var(--danger)";
           } else {
-            tdTcp.textContent = "--";
+            tdTcp.textContent = "未知";
             tdTcp.style.color = "var(--text-muted)";
           }
           tr.appendChild(tdTcp);
 
           const tdSeen = document.createElement("td");
-          tdSeen.textContent = nd.last_ts ? fmtAgo(nd.last_ts) : "待装 Agent";
+          tdSeen.textContent = nd.last_ts ? (fmtAgo(nd.last_ts) + (isNodeFresh(nd) ? "" : "（滞后）")) : "待装 Agent";
           tdSeen.style.color = "var(--text-muted)";
           tr.appendChild(tdSeen);
           tbody.appendChild(tr);
         });
 
+        const hiddenCount = hiddenOffline + hiddenUnknown;
         const note = document.getElementById("hiddenOfflineNote");
         if (note) {
           if (hiddenCount > 0) {
             note.classList.remove("hidden");
             note.textContent = "";
+            const parts = [];
+            if (hiddenOffline > 0) parts.push(hiddenOffline + " 台离线");
+            if (hiddenUnknown > 0) parts.push(hiddenUnknown + " 台状态未知");
             const sp = document.createElement("span");
-            sp.textContent = "已自动隐藏 " + hiddenCount + " 台离线节点（不参与对比）";
+            sp.textContent = "已自动隐藏 " + parts.join("、") + "节点（不参与对比）";
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className = "link-btn";
@@ -1402,10 +1454,25 @@
         if (activeIspNode === "compare") {
           if (!data) {
             setBadge(lastSeenEl, "等待探针返回…", "");
-          } else if (eligible.length > 0) {
-            setBadge(lastSeenEl, "参与对比：" + eligible.length + " 台在线" + (excludedCount > 0 ? "（已排除 " + excludedCount + " 台离线）" : ""), "badge-ok");
           } else {
-            setBadge(lastSeenEl, "暂无在线对比节点", "badge-warn");
+            const exclParts = [];
+            let exclOffline = 0, exclUnknown = 0, exclStale = 0;
+            NODE_IDS.forEach(function (nid) {
+              if (eligible.indexOf(nid) !== -1) return;
+              const tp = tcp[nid];
+              if (tp && tp.ok === true) exclStale++;
+              else if (tp && tp.ok === false) exclOffline++;
+              else exclUnknown++;
+            });
+            if (exclOffline > 0) exclParts.push(exclOffline + " 台离线");
+            if (exclStale > 0) exclParts.push(exclStale + " 台无有效最新采样");
+            if (exclUnknown > 0) exclParts.push(exclUnknown + " 台状态未知");
+            const exclText = exclParts.length ? ("（已排除 " + exclParts.join("、") + "）") : "";
+            if (eligible.length > 0) {
+              setBadge(lastSeenEl, "参与对比：" + eligible.length + " 台在线" + exclText, "badge-ok");
+            } else {
+              setBadge(lastSeenEl, "暂无有效在线对比节点" + exclText, "badge-warn");
+            }
           }
 
           ISP_KEYS.forEach(function (k) {
@@ -1424,10 +1491,10 @@
               subEl.textContent = vals.map(function (v) { return NODE_SHORT[v.nid] + " " + v.ms + " ms"; }).join(" vs ");
             } else if (vals.length === 1) {
               valEl.textContent = vals[0].ms + " ms";
-              subEl.textContent = "仅 " + NODE_SHORT[vals[0].nid] + " 在线";
+              subEl.textContent = "仅 " + NODE_SHORT[vals[0].nid] + " 有有效采样";
             } else {
               valEl.textContent = "--";
-              subEl.textContent = data ? "暂无在线数据" : "等待探针返回";
+              subEl.textContent = data ? "暂无有效在线数据" : "等待探针返回";
             }
           });
 
@@ -1435,8 +1502,8 @@
         } else {
           const cur = nodesMap[activeIspNode] || {};
           const sum = cur.summary || {};
-          if (cur.last_ts) {
-            setBadge(lastSeenEl, (cur.fresh ? "5 分钟同步正常 · " : "上报滞后 · ") + fmtAgo(cur.last_ts), cur.fresh ? "badge-ok" : "badge-warn");
+          if (isValidTs(cur.last_ts)) {
+            setBadge(lastSeenEl, (isNodeFresh(cur) ? "5 分钟同步正常 · " : "上报滞后 · ") + fmtAgo(cur.last_ts), isNodeFresh(cur) ? "badge-ok" : "badge-warn");
           } else {
             setBadge(lastSeenEl, data ? "该节点离线 / 待接入" : "等待探针返回…", "");
           }
@@ -1448,10 +1515,11 @@
             if (isValidMs(m.latest_ms)) {
               valEl.textContent = m.latest_ms + " ms";
               const range = (isValidMs(m.min_ms) && isValidMs(m.max_ms)) ? (m.min_ms + "–" + m.max_ms + " ms") : "--";
-              subEl.textContent = "丢包 " + (isValidMs(m.latest_loss) ? m.latest_loss : 0) + "% · 24h " + range;
+              const lossStr = isValidLoss(m.latest_loss) ? (m.latest_loss + "%") : "--";
+              subEl.textContent = "丢包 " + lossStr + " · 24h " + range;
             } else {
               valEl.textContent = "--";
-              subEl.textContent = cur.last_ts ? "本次探测超时" : "节点离线 · 待接入";
+              subEl.textContent = isValidTs(cur.last_ts) ? "本次探测超时" : "节点离线 · 待接入";
             }
           });
 
@@ -1459,11 +1527,17 @@
         }
       }
 
-      function drawGapAwareSeries(ns, svg, pts, xAtTs, yAt, color, surface, style, strokeWidth) {
-        const GAP_SEC = 900;
+      // entries: sorted array of { ts, ms: number|null, loss: number|null }
+      // Breaks polyline whenever an entry has ms === null (explicit timeout) OR time gap > 450s (missed 5-min probe).
+      function drawGapAwareSeries(ns, svg, entries, xAtTs, yAt, color, surface, style, strokeWidth) {
+        const GAP_SEC = 450;
         let seg = [];
+        const validPts = [];
+        const isolatedIdx = new Set();
         const flushSeg = function () {
-          if (seg.length >= 2) {
+          if (seg.length === 1) {
+            isolatedIdx.add(validPts.length - 1);
+          } else if (seg.length >= 2) {
             const poly = document.createElementNS(ns, "polyline");
             poly.setAttribute("fill", "none");
             poly.setAttribute("stroke", color);
@@ -1478,21 +1552,31 @@
           }
           seg = [];
         };
-        pts.forEach(function (pt, idx) {
-          if (idx > 0 && (pt.ts - pts[idx - 1].ts) > GAP_SEC) flushSeg();
-          seg.push(pt);
+        let lastValidTs = null;
+        entries.forEach(function (entry) {
+          if (!isValidMs(entry.ms)) {
+            flushSeg();
+            lastValidTs = null;
+            return;
+          }
+          if (lastValidTs !== null && (entry.ts - lastValidTs) > GAP_SEC) {
+            flushSeg();
+          }
+          seg.push(entry);
+          validPts.push(entry);
+          lastValidTs = entry.ts;
         });
         flushSeg();
 
-        if (pts.length <= 36) {
-          const small = pts.length > 18;
-          pts.forEach(function (pt) {
+        if (validPts.length <= 36) {
+          const small = validPts.length > 18;
+          validPts.forEach(function (pt) {
             drawPointMarker(ns, svg, xAtTs(pt.ts), yAt(pt.ms), color, surface, style, small);
           });
         } else {
-          const step = Math.max(1, Math.ceil(pts.length / 12));
-          pts.forEach(function (pt, idx) {
-            if (idx === 0 || idx === pts.length - 1 || idx % step === 0) {
+          const step = Math.max(1, Math.ceil(validPts.length / 12));
+          validPts.forEach(function (pt, idx) {
+            if (idx === 0 || idx === validPts.length - 1 || idx % step === 0 || isolatedIdx.has(idx)) {
               drawPointMarker(ns, svg, xAtTs(pt.ts), yAt(pt.ms), color, surface, style, true);
             }
           });
@@ -1550,18 +1634,27 @@
 
         eligible.forEach(function (nid) {
           const rawHist = nodesMap[nid] && nodesMap[nid].history;
-          const hist = Array.isArray(rawHist) ? rawHist : [];
+          const hist = Array.isArray(rawHist)
+            ? rawHist.filter(function (p) { return p && isValidTs(p.ts); }).sort(function (a, b) { return a.ts - b.ts; })
+            : [];
           const style = NODE_STYLES[nid] || NODE_STYLES.lightlayer;
           activeIsps.forEach(function (k) {
-            const pts = hist.filter(function (p) {
-              return p && isValidTs(p.ts) && p[k] && isValidMs(p[k].avg_ms);
-            }).map(function (p) {
+            const entries = [];
+            let hasValid = false;
+            hist.forEach(function (p) {
               allTs.push(p.ts);
-              allVals.push(p[k].avg_ms);
-              return { ts: p.ts, ms: p[k].avg_ms, loss: isValidMs(p[k].loss_pct) ? p[k].loss_pct : 0 };
-            }).sort(function (a, b) { return a.ts - b.ts; });
-            if (pts.length > 0) {
-              seriesList.push({ nid: nid, isp: k, pts: pts, color: colors[k], style: style });
+              const m = p[k];
+              if (m && isValidMs(m.avg_ms)) {
+                hasValid = true;
+                const pt = { ts: p.ts, ms: m.avg_ms, loss: isValidLoss(m.loss_pct) ? m.loss_pct : null };
+                entries.push(pt);
+                allVals.push(m.avg_ms);
+              } else {
+                entries.push({ ts: p.ts, ms: null, loss: (m && isValidLoss(m.loss_pct)) ? m.loss_pct : 100 });
+              }
+            });
+            if (hasValid) {
+              seriesList.push({ nid: nid, isp: k, entries: entries, color: colors[k], style: style });
             }
           });
         });
@@ -1621,7 +1714,7 @@
         }
 
         seriesList.forEach(function (s) {
-          drawGapAwareSeries(ns, svg, s.pts, xAtTs, yAt, s.color, colors.surface, s.style, s.nid === "lightlayer" ? "2.2" : "2.1");
+          drawGapAwareSeries(ns, svg, s.entries, xAtTs, yAt, s.color, colors.surface, s.style, s.nid === "lightlayer" ? "2.2" : "2.1");
         });
 
         const cursorLine = document.createElementNS(ns, "line");
@@ -1642,12 +1735,17 @@
               if (s.isp !== k) return;
               let bestPt = null;
               let bestDiff = Infinity;
-              s.pts.forEach(function (pt) {
+              s.entries.forEach(function (pt) {
                 const d = Math.abs(pt.ts - targetTs);
                 if (d < bestDiff) { bestDiff = d; bestPt = pt; }
               });
               if (bestPt && bestDiff <= 240) {
-                matched.push(NODE_SHORT[s.nid] + " " + bestPt.ms + "ms" + (bestPt.loss > 0 ? "(" + bestPt.loss + "%丢)" : ""));
+                if (isValidMs(bestPt.ms)) {
+                  const lossTxt = (isValidLoss(bestPt.loss) && bestPt.loss > 0) ? ("(" + bestPt.loss + "%丢)") : "";
+                  matched.push(NODE_SHORT[s.nid] + " " + bestPt.ms + "ms" + lossTxt);
+                } else {
+                  matched.push(NODE_SHORT[s.nid] + " 超时");
+                }
               }
             });
             if (matched.length > 0) {
@@ -1770,14 +1868,19 @@
         }
 
         activeIsps.forEach(function (k) {
-          const pts = [];
+          const entries = [];
+          let hasValid = false;
           history.forEach(function (p) {
-            if (p[k] && isValidMs(p[k].avg_ms)) {
-              pts.push({ ts: p.ts, ms: p[k].avg_ms, loss: isValidMs(p[k].loss_pct) ? p[k].loss_pct : 0 });
+            const m = p[k];
+            if (m && isValidMs(m.avg_ms)) {
+              hasValid = true;
+              entries.push({ ts: p.ts, ms: m.avg_ms, loss: isValidLoss(m.loss_pct) ? m.loss_pct : 0 });
+            } else {
+              entries.push({ ts: p.ts, ms: null, loss: (m && isValidLoss(m.loss_pct)) ? m.loss_pct : 100 });
             }
           });
-          if (pts.length > 0) {
-            drawGapAwareSeries(ns, svg, pts, xAtTs, yAt, colors[k], colors.surface, style, "2.2");
+          if (hasValid) {
+            drawGapAwareSeries(ns, svg, entries, xAtTs, yAt, colors[k], colors.surface, style, "2.2");
           }
         });
 
@@ -1792,7 +1895,10 @@
           const x = xAtTs(p.ts);
           cursorLine.setAttribute("x1", x); cursorLine.setAttribute("x2", x);
           cursorLine.style.display = "";
-          const f = function (m) { return (m && isValidMs(m.avg_ms)) ? (m.avg_ms + "ms" + (m.loss_pct > 0 ? "(" + m.loss_pct + "%丢)" : "")) : "超时"; };
+          const f = function (m) {
+            if (!m || !isValidMs(m.avg_ms)) return "超时";
+            return m.avg_ms + "ms" + (isValidLoss(m.loss_pct) && m.loss_pct > 0 ? "(" + m.loss_pct + "%丢)" : "");
+          };
           readout.textContent = "采样时间 " + fmtHM(p.ts) + " · " + activeIsps.map(function (k) {
             return ISP_SHORT[k] + " " + f(p[k]);
           }).join(" · ") + "（共 " + history.length + " 点）";
@@ -1807,14 +1913,21 @@
           const vx = svgClientXToViewBoxX(svg, clientX, W);
           if (vx === null) return;
           const ratio = Math.max(0, Math.min(1, (vx - pad.left) / plotW));
-          const targetTs = minTs + ratio * spanTs;
+          const targetTs = Math.round(minTs + ratio * spanTs);
           let best = history[0];
           let bestDiff = Math.abs(history[0].ts - targetTs);
           for (let i = 1; i < history.length; i++) {
             const d = Math.abs(history[i].ts - targetTs);
             if (d < bestDiff) { bestDiff = d; best = history[i]; }
           }
-          showSample(best);
+          if (bestDiff > 240) {
+            const x = xAtTs(targetTs);
+            cursorLine.setAttribute("x1", x); cursorLine.setAttribute("x2", x);
+            cursorLine.style.display = "";
+            readout.textContent = "采样时间 " + fmtHM(targetTs) + " · 该时刻暂无采样（共 " + history.length + " 点）";
+          } else {
+            showSample(best);
+          }
         }
         overlay.addEventListener("pointermove", function (e) { handleMove(e.clientX); });
         overlay.addEventListener("pointerdown", function (e) { handleMove(e.clientX); });
@@ -1940,10 +2053,12 @@
           const tcp = data.tcp_probes || {};
           nodes.forEach(function (n) {
             const r = tcp[n.id];
-            if (r && r.ok) {
+            if (r && r.ok === true) {
               probeState[n.id] = Object.assign(probeState[n.id] || {}, { remote: { status: "ok", ms: r.ms } });
-            } else {
+            } else if (r && r.ok === false) {
               probeState[n.id] = Object.assign(probeState[n.id] || {}, { remote: { status: "offline", ms: null } });
+            } else {
+              probeState[n.id] = Object.assign(probeState[n.id] || {}, { remote: { status: "na", ms: null } });
             }
             updateDiagnosis(n.id);
           });
@@ -1952,6 +2067,8 @@
           tsBadge.textContent = "最近探测 " + new Date().toTimeString().slice(0, 8);
         } catch (err) {
           if (gen !== sessionGen) return;
+          latestProbeData = null;
+          renderIspSection(null);
           mainEl.textContent = "无法连接 Lightlayer 汇聚探针（不影响复制订阅）";
           subEl.textContent = "可查看下方「本机直连 (1-RTT)」测速结果判断连通性";
           hostStrip.textContent = "主机健康：汇聚探针请求失败";
@@ -2159,7 +2276,7 @@
         davCard.appendChild(davH);
         const davBar = document.createElement("div"); davBar.className = "url-bar";
         const davCode = document.createElement("div"); davCode.className = "url-code";
-        davCode.textContent = (vault.webdav && vault.webdav.url) || "https://dav.jianguoyun.com/dav/";
+        davCode.textContent = (vault.webdav && vault.webdav.url) || "未配置";
         const davBtn = document.createElement("button"); davBtn.type = "button"; davBtn.className = "btn"; davBtn.textContent = "复制地址";
         bindCopyBtn(davBtn, davCode.textContent);
         davBar.appendChild(davCode); davBar.appendChild(davBtn);
@@ -2198,16 +2315,29 @@
         activeIspNode = "compare";
         ISP_KEYS.forEach(function (k) {
           visibleIsps[k] = true;
+          const card = document.getElementById("metricCard-" + k);
+          const pill = document.getElementById("pill-" + k);
           const v = document.getElementById("ispVal-" + k);
           const s = document.getElementById("ispSub-" + k);
+          if (card) {
+            card.classList.add("isp-on");
+            card.classList.remove("isp-off");
+            card.setAttribute("aria-pressed", "true");
+          }
+          if (pill) pill.textContent = "显示中";
           if (v) v.textContent = "--";
           if (s) s.textContent = "--";
+        });
+        NODE_IDS.forEach(function (nid) {
+          const dot = document.getElementById("tabdot-" + nid);
+          if (dot) dot.style.color = "";
         });
         if (onlyOnlineCb) onlyOnlineCb.checked = true;
         document.querySelectorAll(".node-tab").forEach(function (b) {
           b.setAttribute("aria-selected", b.getAttribute("data-node") === "compare" ? "true" : "false");
         });
-        safeRemove("session", SESSION_KEY);
+        const removed = safeRemove("session", SESSION_KEY);
+        if (removed) sessionKeyWritten = false;
         ["subList", "syncGrid", "compareBody", "compareLegend", "chartWrap", "hostStrip", "psHostStrip",
          "metaUser", "metaUpdated", "trafficMain", "trafficSub", "psTrafficMain", "psTrafficSub",
          "probeTimestamp", "ispLastSeen", "chartReadout"].forEach(function (id) {
@@ -2218,10 +2348,22 @@
         const pBar = document.getElementById("psTrafficBar"); if (pBar) pBar.style.width = "0%";
         const hiddenNote = document.getElementById("hiddenOfflineNote");
         if (hiddenNote) { hiddenNote.classList.add("hidden"); hiddenNote.textContent = ""; }
+        if (countdownLabel) countdownLabel.textContent = "自动刷新 05:00";
         probeAllBtn.disabled = false;
         passwordInput.value = "";
+        passwordInput.type = "password";
+        togglePwdBtn.textContent = "显示";
+        togglePwdBtn.setAttribute("aria-expanded", "false");
+        rememberSession.checked = false;
+        rememberSession.disabled = false;
         dashView.classList.add("hidden");
         loginView.classList.remove("hidden");
+        if (!removed) {
+          loginError.textContent = "提示：未能清除当前标签页的会话缓存，请手动关闭标签页。";
+          loginError.classList.remove("hidden");
+        } else {
+          loginError.classList.add("hidden");
+        }
         passwordInput.focus();
       }
 
@@ -2241,15 +2383,25 @@
 
         isUnlocking = true;
         const myGen = ++sessionGen;
+        const wantSession = Boolean(rememberSession.checked);
+        rememberSession.disabled = true;
         unlockBtn.disabled = true;
         unlockBtn.textContent = "正在本地解密…";
         try {
-          const vault = await decryptVault(u, p);
+          const res = await decryptVault(u, p, wantSession);
           if (myGen !== sessionGen) return;
           passwordInput.value = "";
-          if (rememberSession.checked) safeSet("session", SESSION_KEY, JSON.stringify({ u: u, p: p }));
-          else safeRemove("session", SESSION_KEY);
-          renderDashboard(vault, u);
+          passwordInput.type = "password";
+          togglePwdBtn.textContent = "显示";
+          togglePwdBtn.setAttribute("aria-expanded", "false");
+          if (wantSession && res.sessionKeyB64 && vaultEnvelope && vaultEnvelope.salt) {
+            if (safeSet("session", SESSION_KEY, JSON.stringify({ v: 2, u: u, salt: vaultEnvelope.salt, k: res.sessionKeyB64 }))) {
+              sessionKeyWritten = true;
+            }
+          } else {
+            if (safeRemove("session", SESSION_KEY)) sessionKeyWritten = false;
+          }
+          renderDashboard(res.vault, u);
         } catch (err) {
           if (myGen !== sessionGen) return;
           if (err && err.message && (err.message.includes("Web Crypto") || err.message.includes("加密数据块"))) {
@@ -2260,6 +2412,7 @@
           loginError.classList.remove("hidden");
         } finally {
           isUnlocking = false;
+          rememberSession.disabled = false;
           unlockBtn.disabled = false;
           unlockBtn.textContent = "解锁控制台";
         }
@@ -2276,16 +2429,19 @@
       (async function tryRestore() {
         const raw = safeGet("session", SESSION_KEY);
         if (!raw) return;
+        sessionKeyWritten = true;
         const myGen = ++sessionGen;
         try {
           const saved = JSON.parse(raw);
-          if (saved && saved.u && saved.p) {
-            const vault = await decryptVault(saved.u, saved.p);
+          if (saved && saved.v === 2 && saved.u && saved.k && vaultEnvelope && saved.salt === vaultEnvelope.salt) {
+            const vault = await decryptVaultWithSessionKey(saved.k);
             if (myGen !== sessionGen) return;
             renderDashboard(vault, saved.u);
+          } else {
+            if (myGen === sessionGen && safeRemove("session", SESSION_KEY)) sessionKeyWritten = false;
           }
         } catch (e) {
-          if (myGen === sessionGen) safeRemove("session", SESSION_KEY);
+          if (myGen === sessionGen && safeRemove("session", SESSION_KEY)) sessionKeyWritten = false;
         }
       })();
     })();

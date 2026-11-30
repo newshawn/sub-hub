@@ -11,6 +11,7 @@ import json
 import os
 import re
 import sys
+import urllib.parse
 from pathlib import Path
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
@@ -22,25 +23,64 @@ def b64(data: bytes) -> str:
     return base64.b64encode(data).decode("ascii")
 
 
-def _extract_url_tokens(val: str, tokens: list[str]) -> None:
+SENSITIVE_KEY_HINTS = ("password", "passwd", "secret", "token", "key", "pbk", "sid", "auth", "credential")
+IPV4_RE = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
+UUID_RE = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+
+
+def _is_sensitive_key(key: str) -> bool:
+    lk = (key or "").lower()
+    return any(h in lk for h in SENSITIVE_KEY_HINTS)
+
+
+def _extract_url_tokens(val: str, tokens: list[str], key_hint: str = "") -> None:
     if not val:
         return
-    tokens.append(val)
-    tokens.extend(re.findall(r"\b(?:\d{1,3}\.){3}\d{1,3}\b", val))
-    tokens.extend(re.findall(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", val))
-    for seg in val.split("/"):
-        seg_clean = seg.split("?")[0]
-        if len(seg_clean) >= 12 and not seg_clean.startswith("http") and ":" not in seg_clean and "." not in seg_clean:
-            tokens.append(seg_clean)
+    tokens.extend(IPV4_RE.findall(val))
+    tokens.extend(UUID_RE.findall(val))
+    if _is_sensitive_key(key_hint) and len(val) >= 6:
+        tokens.append(val)
+    if "://" in val:
+        tokens.append(val)
+        try:
+            parsed = urllib.parse.urlsplit(val)
+        except ValueError:
+            return
+        if parsed.username and len(parsed.username) >= 6:
+            tokens.append(parsed.username)
+        if parsed.password and len(parsed.password) >= 6:
+            tokens.append(parsed.password)
+        for seg in parsed.path.split("/"):
+            if len(seg) >= 12 and ":" not in seg and not seg.endswith((".html", ".json", ".yaml", ".yml")):
+                tokens.append(seg)
+        for qkey, qvals in urllib.parse.parse_qs(parsed.query, keep_blank_values=False).items():
+            for qv in qvals:
+                if _is_sensitive_key(qkey) and len(qv) >= 6:
+                    tokens.append(qv)
+                elif len(qv) >= 12 and not qv.startswith("xtls-"):
+                    tokens.append(qv)
 
 
-def collect_sensitive_tokens(vault: dict) -> list[str]:
-    tokens = []
-    _extract_url_tokens(vault.get("serverProbeUrl") or "", tokens)
-    for node in vault.get("nodes", []):
-        for key in ("subUrl", "vlessUri", "statsUrl", "pongUrl", "probeUrl", "pingMeUrl"):
-            _extract_url_tokens(node.get(key) or "", tokens)
-    return sorted(set(t for t in tokens if len(t) >= 8))
+def _walk_vault(obj, tokens: list[str], parent_key: str = "") -> None:
+    if parent_key == "qr":
+        return
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            _walk_vault(v, tokens, k)
+    elif isinstance(obj, list):
+        for item in obj:
+            _walk_vault(item, tokens, parent_key)
+    elif isinstance(obj, str):
+        _extract_url_tokens(obj, tokens, parent_key)
+
+
+def collect_sensitive_tokens(vault: dict, extra_secrets: list[str] | None = None) -> list[str]:
+    tokens: list[str] = []
+    _walk_vault(vault, tokens)
+    for sec in (extra_secrets or []):
+        if sec and len(sec) >= 6:
+            tokens.append(sec)
+    return sorted(set(t for t in tokens if len(t) >= 6 or IPV4_RE.fullmatch(t)))
 
 
 def main():
@@ -95,7 +135,7 @@ def main():
     rendered = template_html.replace(PLACEHOLDER, json.dumps(envelope, separators=(",", ":")), 1)
 
     # Built-in zero-leakage audit
-    sensitive = collect_sensitive_tokens(vault)
+    sensitive = collect_sensitive_tokens(vault, extra_secrets=[password])
     leaked = [tok for tok in sensitive if tok in rendered]
     if leaked:
         print(f"[error] LEAK AUDIT FAILED! Detected {len(leaked)} sensitive token(s) in output (redacted for safety).", file=sys.stderr)
