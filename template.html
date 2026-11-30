@@ -944,11 +944,16 @@
         }
       }
 
-      // Warmup 1 connection + 2 keep-alive HEAD measurements -> min 1-RTT (0-byte body keeps HTTP/1.1 & HTTP/2 sockets reusable)
+      // Warmup 1 connection + 2 keep-alive HEAD measurements -> min 1-RTT
+      // For nodes without a dedicated 204 pongUrl, probe /ping-probe on the same :2096 origin
+      // so Chrome ORB does not tear down HTTP/1.1 keep-alive sockets on 200 application/yaml responses.
       async function probeLocalNode(node) {
         const locEl = document.getElementById("loc-" + node.id);
         setBadge(locEl, "预热测速…", "");
-        const targetUrl = node.pongUrl || node.probeUrl || node.subUrl;
+        let targetUrl = node.pongUrl || node.probeUrl || node.subUrl;
+        if (!node.pongUrl && node.subUrl) {
+          try { targetUrl = new URL("/ping-probe", node.subUrl).href; } catch (e) {}
+        }
         const singleFetch = async function (timeoutMs) {
           const ctrl = new AbortController();
           const timer = setTimeout(function () { ctrl.abort(); }, timeoutMs);
