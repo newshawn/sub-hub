@@ -359,8 +359,31 @@
     .isp-metric {
       padding: 10px 12px;
       border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      text-align: left;
+      width: 100%;
+      font-family: inherit;
+      color: inherit;
+      transition: border-color 140ms ease, background-color 140ms ease, opacity 140ms ease;
+    }
+    .isp-metric.toggleable { cursor: pointer; }
+    .isp-metric.toggleable:hover { border-color: var(--border-strong); }
+    .isp-metric.toggleable.isp-on { background: var(--surface); }
+    .isp-metric.toggleable.isp-on[data-isp="ct"] { border-color: color-mix(in srgb, var(--ct) 55%, var(--border)); }
+    .isp-metric.toggleable.isp-on[data-isp="cu"] { border-color: color-mix(in srgb, var(--cu) 55%, var(--border)); }
+    .isp-metric.toggleable.isp-on[data-isp="cm"] { border-color: color-mix(in srgb, var(--cm) 55%, var(--border)); }
+    .isp-metric.toggleable.isp-off {
       background: var(--surface-subtle);
-      border: 1px solid var(--border);
+      border-style: dashed;
+      opacity: 0.56;
+    }
+
+    .isp-metric-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
     }
 
     .isp-metric-label {
@@ -375,12 +398,25 @@
     .swatch-ct { background: var(--ct); }
     .swatch-cu { background: var(--cu); }
     .swatch-cm { background: var(--cm); }
+    .state-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .isp-on .state-pill { background: var(--accent-soft); color: var(--accent-ink); }
 
     .isp-metric-val {
-      font-size: 1.25rem;
+      font-size: 1.12rem;
       font-weight: 700;
-      margin: 4px 0 2px;
+      margin: 5px 0 3px;
       letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .isp-metric-sub { font-size: 12px; color: var(--text-muted); }
@@ -393,30 +429,55 @@
       padding: 12px 12px 8px;
     }
 
-    .chart-readout {
+    .chart-top {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 8px 14px;
+      margin-bottom: 8px;
+    }
+
+    .compare-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-glyph { width: 26px; height: 12px; display: inline-block; flex-shrink: 0; }
+
+    .chart-readout {
       font-size: 12.5px;
       color: var(--text-secondary);
-      margin-bottom: 8px;
       min-height: 20px;
     }
 
     .chart-svg-wrap { width: 100%; overflow: hidden; }
-    .chart-svg-wrap svg { width: 100%; height: 180px; display: block; }
+    .chart-svg-wrap svg { width: 100%; height: 215px; display: block; }
 
     .chart-empty {
-      padding: 28px 16px;
+      padding: 34px 16px;
       text-align: center;
       font-size: 13px;
       color: var(--text-muted);
     }
 
+    .compare-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 16px;
+      margin-bottom: 8px;
+    }
+    .compare-title { font-size: 13px; font-weight: 650; color: var(--text-secondary); }
+
     .compare-wrap {
-      margin-top: 14px;
       overflow-x: auto;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
@@ -440,6 +501,38 @@
       color: var(--text-muted);
       background: var(--surface-subtle);
     }
+    .cell-best { color: var(--ok); font-weight: 700; }
+    .best-tag {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 0 5px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+    .hidden-note {
+      padding: 7px 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+      background: var(--surface-subtle);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .link-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .link-btn:hover { text-decoration: underline; }
 
     /* Traffic grid */
     .traffic-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -620,12 +713,12 @@
     </header>
 
     <main>
-      <!-- 3-Node Zhejiang 3-ISP Pure ICMP Ping Section -->
+      <!-- Multi-Node Zhejiang 3-ISP Pure ICMP Ping Section -->
       <section aria-labelledby="sec-isp">
         <div class="sec-head">
           <h2 id="sec-isp">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>
-            三机 → 浙江三网纯 ICMP Ping（5 分钟更新 · 24h）
+            多机 → 浙江三网纯 ICMP Ping（5 分钟更新 · 24h）
           </h2>
           <div class="header-actions">
             <label class="auto-toggle">
@@ -637,8 +730,11 @@
 
         <div class="panel isp-panel">
           <div class="isp-toolbar">
-            <div class="node-tabs" role="tablist" aria-label="选择要查看的服务器节点">
-              <button type="button" class="node-tab" role="tab" data-node="lightlayer" aria-selected="true">
+            <div class="node-tabs" role="tablist" aria-label="选择多机对比或单个服务器节点">
+              <button type="button" class="node-tab" role="tab" data-node="compare" aria-selected="true">
+                <span class="dot" id="tabdot-compare" style="color: var(--accent)"></span>多机对比
+              </button>
+              <button type="button" class="node-tab" role="tab" data-node="lightlayer" aria-selected="false">
                 <span class="dot" id="tabdot-lightlayer"></span>🇺🇸 Lightlayer-LA
               </button>
               <button type="button" class="node-tab" role="tab" data-node="panstar" aria-selected="false">
@@ -652,34 +748,51 @@
           </div>
 
           <div class="isp-metrics">
-            <div class="isp-metric">
-              <div class="isp-metric-label"><span class="swatch swatch-ct"></span>浙江电信（杭州）</div>
+            <button type="button" class="isp-metric toggleable isp-on" data-isp="ct" id="metricCard-ct" aria-pressed="true">
+              <div class="isp-metric-head">
+                <div class="isp-metric-label"><span class="swatch swatch-ct"></span>浙江电信（杭州）</div>
+                <span class="state-pill" id="pill-ct">显示中</span>
+              </div>
               <div class="isp-metric-val" id="ispVal-ct">--</div>
               <div class="isp-metric-sub" id="ispSub-ct">丢包 -- · 24h --</div>
-            </div>
-            <div class="isp-metric">
-              <div class="isp-metric-label"><span class="swatch swatch-cu"></span>浙江联通（杭州）</div>
+            </button>
+            <button type="button" class="isp-metric toggleable isp-on" data-isp="cu" id="metricCard-cu" aria-pressed="true">
+              <div class="isp-metric-head">
+                <div class="isp-metric-label"><span class="swatch swatch-cu"></span>浙江联通（杭州）</div>
+                <span class="state-pill" id="pill-cu">显示中</span>
+              </div>
               <div class="isp-metric-val" id="ispVal-cu">--</div>
               <div class="isp-metric-sub" id="ispSub-cu">丢包 -- · 24h --</div>
-            </div>
-            <div class="isp-metric">
-              <div class="isp-metric-label"><span class="swatch swatch-cm"></span>浙江移动</div>
+            </button>
+            <button type="button" class="isp-metric toggleable isp-on" data-isp="cm" id="metricCard-cm" aria-pressed="true">
+              <div class="isp-metric-head">
+                <div class="isp-metric-label"><span class="swatch swatch-cm"></span>浙江移动</div>
+                <span class="state-pill" id="pill-cm">显示中</span>
+              </div>
               <div class="isp-metric-val" id="ispVal-cm">--</div>
               <div class="isp-metric-sub" id="ispSub-cm">丢包 -- · 24h --</div>
-            </div>
+            </button>
           </div>
 
           <div class="chart-shell">
-            <div class="chart-readout" id="chartReadout">
-              <span>悬停或点击趋势图查看任意 5 分钟采样点的三网纯 Ping 延迟</span>
+            <div class="chart-top">
+              <div class="compare-legend" id="compareLegend"></div>
+              <div class="chart-readout" id="chartReadout">悬停或点击趋势图查看任意时刻各线延迟</div>
             </div>
             <div class="chart-svg-wrap" id="chartWrap">
               <div class="chart-empty">等待加载 24 小时三网纯 ICMP Ping 趋势数据…</div>
             </div>
           </div>
 
+          <div class="compare-head">
+            <span class="compare-title">节点横向延迟对比（同列最低延迟自动标绿）</span>
+            <label class="auto-toggle">
+              <input type="checkbox" id="onlyOnlineCb" checked>
+              <span>仅看在线节点</span>
+            </label>
+          </div>
           <div class="compare-wrap">
-            <table class="compare-table" aria-label="三台机器浙江三网纯 Ping 横向对比">
+            <table class="compare-table" aria-label="多台机器浙江三网纯 Ping 横向对比">
               <thead>
                 <tr>
                   <th>服务器</th>
@@ -692,6 +805,7 @@
               </thead>
               <tbody id="compareBody"></tbody>
             </table>
+            <div id="hiddenOfflineNote" class="hidden-note hidden"></div>
           </div>
         </div>
       </section>
@@ -781,7 +895,16 @@
       const SESSION_KEY = "sub_hub_session_v1";
       const THEME_KEY = "sub_hub_theme_v1";
       const AUTO_SEC = 300;
+      const NODE_IDS = ["lightlayer", "panstar", "akko"];
       const NODE_LABELS = { lightlayer: "🇺🇸 Lightlayer-LA", panstar: "🇩🇪 PanstarCloud", akko: "🇩🇪 Akkocloud" };
+      const NODE_SHORT = { lightlayer: "Lightlayer", panstar: "Panstar", akko: "Akkocloud" };
+      const NODE_STYLES = {
+        lightlayer: { dash: "", shape: "solid-circle", desc: "实线 · 实心点" },
+        panstar: { dash: "5 3", shape: "hollow-circle", desc: "虚线 · 空心点" },
+        akko: { dash: "8 3 2 3", shape: "hollow-diamond", desc: "点划线 · 空心菱" }
+      };
+      const ISP_KEYS = ["ct", "cu", "cm"];
+      const ISP_SHORT = { ct: "电信", cu: "联通", cm: "移动" };
       const vaultEnvelope = JSON.parse(document.getElementById("vault-data").textContent || "null");
 
       const root = document.documentElement;
@@ -797,10 +920,12 @@
       const probeAllBtn = document.getElementById("probeAllBtn");
       const autoRefreshCb = document.getElementById("autoRefreshCb");
       const countdownLabel = document.getElementById("countdownLabel");
+      const onlyOnlineCb = document.getElementById("onlyOnlineCb");
 
       let currentVault = null;
       let latestProbeData = null;
-      let activeIspNode = "lightlayer";
+      let activeIspNode = "compare";
+      const visibleIsps = { ct: true, cu: true, cm: true };
       let countdownSec = AUTO_SEC;
       let countdownTimer = null;
       const probeState = {};
@@ -1001,39 +1126,194 @@
         updateDiagnosis(node.id);
       }
 
-      // Render 24h SVG trend chart + 3-ISP metrics + 3-node comparison table
+      function getIspColors() {
+        const cs = getComputedStyle(document.documentElement);
+        return {
+          ct: cs.getPropertyValue("--ct").trim() || "#2563eb",
+          cu: cs.getPropertyValue("--cu").trim() || "#d97706",
+          cm: cs.getPropertyValue("--cm").trim() || "#059669",
+          surface: cs.getPropertyValue("--surface").trim() || "#ffffff",
+          grid: cs.getPropertyValue("--border").trim() || "#e2e0d7",
+          text: cs.getPropertyValue("--text-muted").trim() || "#71717a",
+          ink: cs.getPropertyValue("--text-secondary").trim() || "#52525b"
+        };
+      }
+
+      function getEligibleNodes(data) {
+        const tcp = (data && data.tcp_probes) || {};
+        const nodesMap = (data && data.isp_ping && data.isp_ping.nodes) || {};
+        return NODE_IDS.filter(function (nid) {
+          const online = Boolean(tcp[nid] && tcp[nid].ok === true);
+          const nd = nodesMap[nid];
+          const hasData = Boolean(nd && Array.isArray(nd.history) && nd.history.some(function (p) {
+            return ISP_KEYS.some(function (k) { return p && p[k] && typeof p[k].avg_ms === "number"; });
+          }));
+          return online && hasData;
+        });
+      }
+
+      function buildLegendGlyph(style, strokeColor, fillSurface) {
+        const ns = "http://www.w3.org/2000/svg";
+        const s = document.createElementNS(ns, "svg");
+        s.setAttribute("viewBox", "0 0 28 12");
+        s.setAttribute("class", "legend-glyph");
+        s.setAttribute("aria-hidden", "true");
+        const ln = document.createElementNS(ns, "line");
+        ln.setAttribute("x1", "1"); ln.setAttribute("x2", "27");
+        ln.setAttribute("y1", "6"); ln.setAttribute("y2", "6");
+        ln.setAttribute("stroke", strokeColor); ln.setAttribute("stroke-width", "2.2");
+        if (style.dash) ln.setAttribute("stroke-dasharray", style.dash);
+        s.appendChild(ln);
+
+        if (style.shape === "hollow-diamond") {
+          const d = document.createElementNS(ns, "polygon");
+          d.setAttribute("points", "14,2 18,6 14,10 10,6");
+          d.setAttribute("fill", fillSurface);
+          d.setAttribute("stroke", strokeColor);
+          d.setAttribute("stroke-width", "1.8");
+          s.appendChild(d);
+        } else {
+          const c = document.createElementNS(ns, "circle");
+          c.setAttribute("cx", "14"); c.setAttribute("cy", "6"); c.setAttribute("r", "3.6");
+          c.setAttribute("fill", style.shape === "hollow-circle" ? fillSurface : strokeColor);
+          c.setAttribute("stroke", strokeColor);
+          c.setAttribute("stroke-width", "1.8");
+          s.appendChild(c);
+        }
+        return s;
+      }
+
+      function drawPointMarker(ns, svg, x, y, color, surface, style, small) {
+        if (style.shape === "hollow-diamond") {
+          const r = small ? 3.2 : 4.2;
+          const d = document.createElementNS(ns, "polygon");
+          d.setAttribute("points", [
+            x.toFixed(1) + "," + (y - r).toFixed(1),
+            (x + r).toFixed(1) + "," + y.toFixed(1),
+            x.toFixed(1) + "," + (y + r).toFixed(1),
+            (x - r).toFixed(1) + "," + y.toFixed(1)
+          ].join(" "));
+          d.setAttribute("fill", surface);
+          d.setAttribute("stroke", color);
+          d.setAttribute("stroke-width", "1.8");
+          svg.appendChild(d);
+        } else {
+          const c = document.createElementNS(ns, "circle");
+          c.setAttribute("cx", x.toFixed(1));
+          c.setAttribute("cy", y.toFixed(1));
+          c.setAttribute("r", small ? "2.8" : "3.7");
+          c.setAttribute("fill", style.shape === "hollow-circle" ? surface : color);
+          c.setAttribute("stroke", color);
+          c.setAttribute("stroke-width", style.shape === "hollow-circle" ? "2" : "1.2");
+          svg.appendChild(c);
+        }
+      }
+
+      function setChartEmpty(wrap, msg) {
+        wrap.textContent = "";
+        const empty = document.createElement("div");
+        empty.className = "chart-empty";
+        empty.textContent = msg;
+        wrap.appendChild(empty);
+      }
+
+      // Render 24h SVG trend chart (multi-node compare or single node) + 3-ISP toggle cards + comparison table
       function renderIspSection(data) {
         const isp = data && data.isp_ping;
         const tcp = (data && data.tcp_probes) || {};
         const nodesMap = (isp && isp.nodes) || {};
+        const eligible = getEligibleNodes(data);
+        const excludedCount = NODE_IDS.length - eligible.length;
 
         // Update tab status dots
-        ["lightlayer", "panstar", "akko"].forEach(function (nid) {
+        NODE_IDS.forEach(function (nid) {
           const nd = nodesMap[nid];
           const dot = document.getElementById("tabdot-" + nid);
           if (!dot) return;
-          if (nd && nd.fresh) dot.style.color = "var(--ok)";
+          const online = Boolean(tcp[nid] && tcp[nid].ok === true);
+          if (online && nd && nd.fresh) dot.style.color = "var(--ok)";
           else if (nd && nd.last_ts) dot.style.color = "var(--warn)";
           else dot.style.color = "var(--text-muted)";
         });
 
-        // Update comparison table
+        // Sync toggle state on the 3 ISP cards
+        ISP_KEYS.forEach(function (k) {
+          const card = document.getElementById("metricCard-" + k);
+          const pill = document.getElementById("pill-" + k);
+          if (card) {
+            card.classList.toggle("isp-on", visibleIsps[k]);
+            card.classList.toggle("isp-off", !visibleIsps[k]);
+            card.setAttribute("aria-pressed", visibleIsps[k] ? "true" : "false");
+          }
+          if (pill) pill.textContent = visibleIsps[k] ? "显示中" : "已隐藏";
+        });
+
+        // Compute fastest online node per ISP for green highlighting
+        const bestByIsp = {};
+        ISP_KEYS.forEach(function (k) {
+          let bestVal = Infinity;
+          let bestId = null;
+          eligible.forEach(function (nid) {
+            const m = nodesMap[nid] && nodesMap[nid].summary && nodesMap[nid].summary[k];
+            if (m && typeof m.latest_ms === "number" && m.latest_ms < bestVal) {
+              bestVal = m.latest_ms;
+              bestId = nid;
+            }
+          });
+          if (eligible.length >= 2 && bestId) bestByIsp[k] = bestId;
+        });
+
+        // Update comparison table & subscription card badges
         const tbody = document.getElementById("compareBody");
+        const onlyOnline = Boolean(onlyOnlineCb && onlyOnlineCb.checked);
         tbody.textContent = "";
-        ["lightlayer", "panstar", "akko"].forEach(function (nid) {
+        let hiddenCount = 0;
+
+        NODE_IDS.forEach(function (nid) {
           const nd = nodesMap[nid] || {};
           const sm = nd.summary || {};
-          const tr = document.createElement("tr");
+          const tp = tcp[nid];
+          const hasTcp = Boolean(tp);
+          const isOnline = Boolean(tp && tp.ok === true);
 
+          // Always sync Zhejiang 3-ISP pure ICMP summary onto each subscription card
+          const cardIspEl = document.getElementById("ispcard-" + nid);
+          if (cardIspEl) {
+            const parts = [];
+            if (sm.ct && typeof sm.ct.latest_ms === "number") parts.push("电信 " + Math.round(sm.ct.latest_ms));
+            if (sm.cu && typeof sm.cu.latest_ms === "number") parts.push("联通 " + Math.round(sm.cu.latest_ms));
+            if (sm.cm && typeof sm.cm.latest_ms === "number") parts.push("移动 " + Math.round(sm.cm.latest_ms));
+            if (parts.length > 0) {
+              setBadge(cardIspEl, parts.join(" · ") + " ms", nd.fresh ? "badge-ok" : "badge-warn");
+            } else if (nd.last_ts) {
+              setBadge(cardIspEl, "探测超时", "badge-warn");
+            } else if (data) {
+              setBadge(cardIspEl, "待接入", "");
+            }
+          }
+
+          if (onlyOnline && hasTcp && !isOnline) {
+            hiddenCount++;
+            return;
+          }
+
+          const tr = document.createElement("tr");
           const tdName = document.createElement("td");
           tdName.textContent = NODE_LABELS[nid];
           tr.appendChild(tdName);
 
-          ["ct", "cu", "cm"].forEach(function (k) {
+          ISP_KEYS.forEach(function (k) {
             const td = document.createElement("td");
             const m = sm[k];
-            if (m && m.latest_ms != null) {
+            if (m && typeof m.latest_ms === "number") {
               td.textContent = m.latest_ms + " ms" + (m.latest_loss > 0 ? " (" + m.latest_loss + "%丢)" : "");
+              if (bestByIsp[k] === nid) {
+                td.className = "cell-best";
+                const tag = document.createElement("span");
+                tag.className = "best-tag";
+                tag.textContent = "最快";
+                td.appendChild(tag);
+              }
             } else {
               td.textContent = nd.last_ts ? "超时" : "待接入";
               td.style.color = "var(--text-muted)";
@@ -1042,16 +1322,16 @@
           });
 
           const tdTcp = document.createElement("td");
-          const tp = tcp[nid];
-          if (tp && tp.ok) {
+          if (isOnline) {
             tdTcp.textContent = "在线";
             tdTcp.title = "443 端口存活（仅表示端口可连，非国内延迟）";
             tdTcp.style.color = "var(--ok)";
-          } else if (tp) {
+          } else if (hasTcp) {
             tdTcp.textContent = "离线";
             tdTcp.style.color = "var(--danger)";
           } else {
             tdTcp.textContent = "--";
+            tdTcp.style.color = "var(--text-muted)";
           }
           tr.appendChild(tdTcp);
 
@@ -1060,91 +1340,333 @@
           tdSeen.style.color = "var(--text-muted)";
           tr.appendChild(tdSeen);
           tbody.appendChild(tr);
-
-          // Sync Zhejiang 3-ISP pure ICMP summary onto each subscription card
-          const cardIspEl = document.getElementById("ispcard-" + nid);
-          if (cardIspEl) {
-            const parts = [];
-            if (sm.ct && sm.ct.latest_ms != null) parts.push("电信 " + Math.round(sm.ct.latest_ms));
-            if (sm.cu && sm.cu.latest_ms != null) parts.push("联通 " + Math.round(sm.cu.latest_ms));
-            if (sm.cm && sm.cm.latest_ms != null) parts.push("移动 " + Math.round(sm.cm.latest_ms));
-            if (parts.length > 0) {
-              setBadge(cardIspEl, parts.join(" · ") + " ms", nd.fresh ? "badge-ok" : "badge-warn");
-            } else if (nd.last_ts) {
-              setBadge(cardIspEl, "探测超时", "badge-warn");
-            } else {
-              setBadge(cardIspEl, "待接入", "");
-            }
-          }
         });
 
-        // Active node detail
-        const cur = nodesMap[activeIspNode] || {};
-        const sum = cur.summary || {};
-        const lastSeenEl = document.getElementById("ispLastSeen");
-        if (cur.last_ts) {
-          setBadge(lastSeenEl, (cur.fresh ? "5 分钟同步正常 · " : "上报滞后 · ") + fmtAgo(cur.last_ts), cur.fresh ? "badge-ok" : "badge-warn");
-        } else {
-          setBadge(lastSeenEl, "该节点尚未接入 5 分钟上报 Agent", "");
+        const note = document.getElementById("hiddenOfflineNote");
+        if (note) {
+          if (hiddenCount > 0) {
+            note.classList.remove("hidden");
+            note.textContent = "";
+            const sp = document.createElement("span");
+            sp.textContent = "已自动隐藏 " + hiddenCount + " 台离线节点（不参与对比）";
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "link-btn";
+            btn.textContent = "显示全部";
+            btn.addEventListener("click", function () {
+              if (onlyOnlineCb) onlyOnlineCb.checked = false;
+              renderIspSection(latestProbeData);
+            });
+            note.appendChild(sp);
+            note.appendChild(btn);
+          } else {
+            note.classList.add("hidden");
+            note.textContent = "";
+          }
         }
 
-        ["ct", "cu", "cm"].forEach(function (k) {
-          const m = sum[k] || {};
-          const valEl = document.getElementById("ispVal-" + k);
-          const subEl = document.getElementById("ispSub-" + k);
-          if (m.latest_ms != null) {
-            valEl.textContent = m.latest_ms + " ms";
-            const range = (m.min_ms != null && m.max_ms != null) ? (m.min_ms + "–" + m.max_ms + " ms") : "--";
-            subEl.textContent = "丢包 " + (m.latest_loss != null ? m.latest_loss : 0) + "% · 24h " + range;
+        // Render active tab metrics & SVG chart
+        const lastSeenEl = document.getElementById("ispLastSeen");
+        if (activeIspNode === "compare") {
+          if (!data) {
+            setBadge(lastSeenEl, "等待探针返回…", "");
+          } else if (eligible.length > 0) {
+            setBadge(lastSeenEl, "参与对比：" + eligible.length + " 台在线" + (excludedCount > 0 ? "（已排除 " + excludedCount + " 台离线）" : ""), "badge-ok");
           } else {
-            valEl.textContent = "--";
-            subEl.textContent = cur.last_ts ? "本次探测超时" : "等待节点上报";
+            setBadge(lastSeenEl, "暂无在线对比节点", "badge-warn");
           }
-        });
 
-        renderSvgChart(cur.history || []);
+          ISP_KEYS.forEach(function (k) {
+            const vals = eligible.map(function (nid) {
+              const m = nodesMap[nid] && nodesMap[nid].summary && nodesMap[nid].summary[k];
+              return m && typeof m.latest_ms === "number" ? { nid: nid, ms: m.latest_ms } : null;
+            }).filter(Boolean).sort(function (a, b) { return a.ms - b.ms; });
+
+            const valEl = document.getElementById("ispVal-" + k);
+            const subEl = document.getElementById("ispSub-" + k);
+            if (vals.length >= 2) {
+              const diffNum = vals[1].ms - vals[0].ms;
+              valEl.textContent = diffNum < 0.05
+                ? ("持平 " + vals[0].ms + " ms")
+                : (NODE_SHORT[vals[0].nid] + " 快 " + diffNum.toFixed(1) + " ms");
+              subEl.textContent = vals.map(function (v) { return NODE_SHORT[v.nid] + " " + v.ms + " ms"; }).join(" vs ");
+            } else if (vals.length === 1) {
+              valEl.textContent = vals[0].ms + " ms";
+              subEl.textContent = "仅 " + NODE_SHORT[vals[0].nid] + " 在线";
+            } else {
+              valEl.textContent = "--";
+              subEl.textContent = data ? "暂无在线数据" : "等待探针返回";
+            }
+          });
+
+          renderCompareSvg(data, eligible);
+        } else {
+          const cur = nodesMap[activeIspNode] || {};
+          const sum = cur.summary || {};
+          if (cur.last_ts) {
+            setBadge(lastSeenEl, (cur.fresh ? "5 分钟同步正常 · " : "上报滞后 · ") + fmtAgo(cur.last_ts), cur.fresh ? "badge-ok" : "badge-warn");
+          } else {
+            setBadge(lastSeenEl, data ? "该节点离线 / 待接入" : "等待探针返回…", "");
+          }
+
+          ISP_KEYS.forEach(function (k) {
+            const m = sum[k] || {};
+            const valEl = document.getElementById("ispVal-" + k);
+            const subEl = document.getElementById("ispSub-" + k);
+            if (typeof m.latest_ms === "number") {
+              valEl.textContent = m.latest_ms + " ms";
+              const range = (m.min_ms != null && m.max_ms != null) ? (m.min_ms + "–" + m.max_ms + " ms") : "--";
+              subEl.textContent = "丢包 " + (m.latest_loss != null ? m.latest_loss : 0) + "% · 24h " + range;
+            } else {
+              valEl.textContent = "--";
+              subEl.textContent = cur.last_ts ? "本次探测超时" : "节点离线 · 待接入";
+            }
+          });
+
+          renderSingleSvg(activeIspNode, cur.history || []);
+        }
       }
 
-      function renderSvgChart(history) {
+      function renderCompareSvg(data, eligible) {
         const wrap = document.getElementById("chartWrap");
         const readout = document.getElementById("chartReadout");
+        const legend = document.getElementById("compareLegend");
         wrap.textContent = "";
+        legend.textContent = "";
 
-        if (!history || history.length === 0) {
-          readout.textContent = "该节点尚未收到 5 分钟三网采样数据";
-          const empty = document.createElement("div");
-          empty.className = "chart-empty";
-          empty.textContent = activeIspNode === "lightlayer"
-            ? "暂无历史点位，请点击右上角「全部测活」刷新。"
-            : "在 " + NODE_LABELS[activeIspNode] + " 上运行一键上报脚本后，此处自动呈现 24 小时浙江三网纯 ICMP Ping 曲线（无需更新网页）。";
-          wrap.appendChild(empty);
+        const colors = getIspColors();
+        const activeIsps = ISP_KEYS.filter(function (k) { return visibleIsps[k]; });
+
+        eligible.forEach(function (nid) {
+          const style = NODE_STYLES[nid] || NODE_STYLES.lightlayer;
+          const item = document.createElement("span");
+          item.className = "legend-item";
+          item.appendChild(buildLegendGlyph(style, colors.ink, colors.surface));
+          item.appendChild(document.createTextNode(NODE_LABELS[nid] + "（" + style.desc + "）"));
+          legend.appendChild(item);
+        });
+
+        if (!data) {
+          readout.textContent = "等待加载在线节点三网纯 Ping 数据";
+          setChartEmpty(wrap, "推送至线上地址或点击「全部测活」后自动加载多机三网对比曲线。");
+          return;
+        }
+        if (eligible.length === 0) {
+          readout.textContent = "当前无在线且已上报的节点可参与对比";
+          setChartEmpty(wrap, "暂无在线节点数据，请点击右上角「全部测活」重试。");
+          return;
+        }
+        if (activeIsps.length === 0) {
+          readout.textContent = "已隐藏全部运营商";
+          setChartEmpty(wrap, "请点击上方任意一张运营商卡片重新显示曲线。");
           return;
         }
 
+        const nodesMap = (data.isp_ping && data.isp_ping.nodes) || {};
+        const seriesList = [];
+        const allTs = [];
+        const allVals = [];
+
+        eligible.forEach(function (nid) {
+          const hist = (nodesMap[nid] && nodesMap[nid].history) || [];
+          const style = NODE_STYLES[nid] || NODE_STYLES.lightlayer;
+          activeIsps.forEach(function (k) {
+            const pts = hist.filter(function (p) {
+              return p && typeof p.ts === "number" && p[k] && typeof p[k].avg_ms === "number";
+            }).map(function (p) {
+              allTs.push(p.ts);
+              allVals.push(p[k].avg_ms);
+              return { ts: p.ts, ms: p[k].avg_ms, loss: p[k].loss_pct || 0 };
+            });
+            if (pts.length > 0) {
+              seriesList.push({ nid: nid, isp: k, pts: pts, color: colors[k], style: style });
+            }
+          });
+        });
+
+        if (allVals.length === 0 || allTs.length === 0) {
+          readout.textContent = "所选运营商暂无有效延迟采样";
+          setChartEmpty(wrap, "所选运营商在 24 小时内暂无有效延迟数据。");
+          return;
+        }
+
+        const W = 760, H = 215;
+        const pad = { top: 16, right: 20, bottom: 26, left: 46 };
+        const plotW = W - pad.left - pad.right;
+        const plotH = H - pad.top - pad.bottom;
+
+        const minTs = Math.min.apply(null, allTs);
+        const maxTs = Math.max.apply(null, allTs);
+        const spanTs = Math.max(60, maxTs - minTs);
+        const yMin = Math.max(0, Math.floor((Math.min.apply(null, allVals) - 12) / 20) * 20);
+        const yMax = Math.max(yMin + 40, Math.ceil((Math.max.apply(null, allVals) + 12) / 20) * 20);
+
+        const xAtTs = function (ts) { return maxTs === minTs ? pad.left + plotW / 2 : pad.left + ((ts - minTs) / spanTs) * plotW; };
+        const yAt = function (v) { return pad.top + plotH - ((v - yMin) / (yMax - yMin)) * plotH; };
+
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+        svg.setAttribute("role", "img");
+        svg.setAttribute("aria-label", "多机浙江三网纯 ICMP Ping 24小时同图对比");
+
+        for (let i = 0; i <= 4; i++) {
+          const v = Math.round(yMin + ((yMax - yMin) * i) / 4);
+          const y = yAt(v);
+          const line = document.createElementNS(ns, "line");
+          line.setAttribute("x1", pad.left); line.setAttribute("x2", W - pad.right);
+          line.setAttribute("y1", y); line.setAttribute("y2", y);
+          line.setAttribute("stroke", colors.grid); line.setAttribute("stroke-width", "1");
+          svg.appendChild(line);
+
+          const lbl = document.createElementNS(ns, "text");
+          lbl.setAttribute("x", pad.left - 6); lbl.setAttribute("y", y + 4);
+          lbl.setAttribute("text-anchor", "end"); lbl.setAttribute("font-size", "11");
+          lbl.setAttribute("fill", colors.text);
+          lbl.textContent = v + "ms";
+          svg.appendChild(lbl);
+        }
+
+        const xTicks = maxTs === minTs ? 1 : 5;
+        for (let i = 0; i < xTicks; i++) {
+          const t = xTicks === 1 ? minTs : Math.round(minTs + (spanTs * i) / (xTicks - 1));
+          const lbl = document.createElementNS(ns, "text");
+          lbl.setAttribute("x", xAtTs(t)); lbl.setAttribute("y", H - 6);
+          lbl.setAttribute("text-anchor", "middle"); lbl.setAttribute("font-size", "11");
+          lbl.setAttribute("fill", colors.text);
+          lbl.textContent = fmtHM(t);
+          svg.appendChild(lbl);
+        }
+
+        seriesList.forEach(function (s) {
+          if (s.pts.length >= 2) {
+            const poly = document.createElementNS(ns, "polyline");
+            poly.setAttribute("fill", "none");
+            poly.setAttribute("stroke", s.color);
+            poly.setAttribute("stroke-width", s.nid === "lightlayer" ? "2.2" : "2.1");
+            poly.setAttribute("stroke-linejoin", "round");
+            poly.setAttribute("stroke-linecap", "round");
+            if (s.style.dash) poly.setAttribute("stroke-dasharray", s.style.dash);
+            poly.setAttribute("points", s.pts.map(function (pt) {
+              return xAtTs(pt.ts).toFixed(1) + "," + yAt(pt.ms).toFixed(1);
+            }).join(" "));
+            svg.appendChild(poly);
+          }
+          if (s.pts.length <= 36) {
+            const small = s.pts.length > 18;
+            s.pts.forEach(function (pt) {
+              drawPointMarker(ns, svg, xAtTs(pt.ts), yAt(pt.ms), s.color, colors.surface, s.style, small);
+            });
+          } else {
+            // Keep endpoint marker on dense 24h series so line identity stays crisp
+            const lastPt = s.pts[s.pts.length - 1];
+            drawPointMarker(ns, svg, xAtTs(lastPt.ts), yAt(lastPt.ms), s.color, colors.surface, s.style, true);
+          }
+        });
+
+        const cursorLine = document.createElementNS(ns, "line");
+        cursorLine.setAttribute("y1", pad.top); cursorLine.setAttribute("y2", H - pad.bottom);
+        cursorLine.setAttribute("stroke", colors.text); cursorLine.setAttribute("stroke-dasharray", "3 3");
+        cursorLine.setAttribute("stroke-width", "1"); cursorLine.style.display = "none";
+        svg.appendChild(cursorLine);
+
+        function showAtTs(targetTs) {
+          const x = xAtTs(targetTs);
+          cursorLine.setAttribute("x1", x); cursorLine.setAttribute("x2", x);
+          cursorLine.style.display = "";
+
+          const chunks = [];
+          activeIsps.forEach(function (k) {
+            const matched = [];
+            seriesList.forEach(function (s) {
+              if (s.isp !== k) return;
+              let bestPt = null;
+              let bestDiff = Infinity;
+              s.pts.forEach(function (pt) {
+                const d = Math.abs(pt.ts - targetTs);
+                if (d < bestDiff) { bestDiff = d; bestPt = pt; }
+              });
+              if (bestPt && bestDiff <= 240) {
+                matched.push(NODE_SHORT[s.nid] + " " + bestPt.ms + "ms" + (bestPt.loss > 0 ? "(" + bestPt.loss + "%丢)" : ""));
+              }
+            });
+            if (matched.length > 0) {
+              chunks.push(ISP_SHORT[k] + ": " + matched.join(" vs "));
+            }
+          });
+          readout.textContent = fmtHM(targetTs) + (chunks.length ? " ｜ " + chunks.join(" ｜ ") : " · 该时刻暂无采样");
+        }
+        showAtTs(maxTs);
+
+        const overlay = document.createElementNS(ns, "rect");
+        overlay.setAttribute("x", pad.left); overlay.setAttribute("y", pad.top);
+        overlay.setAttribute("width", plotW); overlay.setAttribute("height", plotH);
+        overlay.setAttribute("fill", "transparent"); overlay.style.cursor = "crosshair";
+        function handlePos(clientX) {
+          const rect = svg.getBoundingClientRect();
+          if (!rect.width) return;
+          const rel = Math.max(0, Math.min(1, ((clientX - rect.left) / rect.width * W - pad.left) / plotW));
+          showAtTs(Math.round(minTs + rel * spanTs));
+        }
+        overlay.addEventListener("mousemove", function (e) { handlePos(e.clientX); });
+        overlay.addEventListener("click", function (e) { handlePos(e.clientX); });
+        overlay.addEventListener("touchstart", function (e) { if (e.touches[0]) handlePos(e.touches[0].clientX); }, { passive: true });
+        svg.appendChild(overlay);
+        wrap.appendChild(svg);
+      }
+
+      function renderSingleSvg(nid, history) {
+        const wrap = document.getElementById("chartWrap");
+        const readout = document.getElementById("chartReadout");
+        const legend = document.getElementById("compareLegend");
+        wrap.textContent = "";
+        legend.textContent = "";
+
+        const colors = getIspColors();
+        const activeIsps = ISP_KEYS.filter(function (k) { return visibleIsps[k]; });
+        const style = NODE_STYLES[nid] || NODE_STYLES.lightlayer;
+
+        if (!history || history.length === 0) {
+          readout.textContent = "该节点离线或尚未收到 5 分钟三网采样数据";
+          setChartEmpty(wrap, nid === "lightlayer"
+            ? "暂无历史点位，请点击右上角「全部测活」刷新。"
+            : "节点当前离线或未接入 5 分钟上报 Agent，暂不参与多机对比；接入后将自动点亮。");
+          return;
+        }
+        if (activeIsps.length === 0) {
+          readout.textContent = "已隐藏全部运营商";
+          setChartEmpty(wrap, "请点击上方任意一张运营商卡片重新显示曲线。");
+          return;
+        }
+
+        const item = document.createElement("span");
+        item.className = "legend-item";
+        item.appendChild(buildLegendGlyph(style, colors.ink, colors.surface));
+        item.appendChild(document.createTextNode(NODE_LABELS[nid] + "（点击上方运营商卡片可单独隐藏/显示）"));
+        legend.appendChild(item);
+
         const allVals = [];
         history.forEach(function (p) {
-          ["ct", "cu", "cm"].forEach(function (k) {
-            if (p[k] && typeof p[k].avg_ms === "number") allVals.push(p[k].avg_ms);
+          activeIsps.forEach(function (k) {
+            if (p && p[k] && typeof p[k].avg_ms === "number") allVals.push(p[k].avg_ms);
           });
         });
 
         if (allVals.length === 0) {
-          const empty = document.createElement("div");
-          empty.className = "chart-empty";
-          empty.textContent = "最近采样点全部超时，暂无有效延迟数值。";
-          wrap.appendChild(empty);
+          readout.textContent = "所选运营商最近采样点全部超时";
+          setChartEmpty(wrap, "所选运营商最近采样点全部超时，暂无有效延迟数值。");
           return;
         }
 
-        const W = 760, H = 180;
-        const pad = { top: 14, right: 16, bottom: 26, left: 44 };
+        const W = 760, H = 215;
+        const pad = { top: 16, right: 20, bottom: 26, left: 46 };
         const plotW = W - pad.left - pad.right;
         const plotH = H - pad.top - pad.bottom;
 
         const minRaw = Math.min.apply(null, allVals);
         const maxRaw = Math.max.apply(null, allVals);
-        const yMin = Math.max(0, Math.floor((minRaw - 15) / 20) * 20);
-        const yMax = Math.max(yMin + 40, Math.ceil((maxRaw + 15) / 20) * 20);
+        const yMin = Math.max(0, Math.floor((minRaw - 12) / 20) * 20);
+        const yMax = Math.max(yMin + 40, Math.ceil((maxRaw + 12) / 20) * 20);
 
         const xAt = function (idx) {
           if (history.length === 1) return pad.left + plotW / 2;
@@ -1158,53 +1680,40 @@
         const svg = document.createElementNS(ns, "svg");
         svg.setAttribute("viewBox", "0 0 " + W + " " + H);
         svg.setAttribute("role", "img");
-        svg.setAttribute("aria-label", "24小时浙江三网纯 ICMP Ping 趋势图");
+        svg.setAttribute("aria-label", NODE_LABELS[nid] + " 24小时浙江三网纯 ICMP Ping 趋势图");
 
-        const cs = getComputedStyle(document.documentElement);
-        const gridColor = cs.getPropertyValue("--border").trim() || "#e2e0d7";
-        const textColor = cs.getPropertyValue("--text-muted").trim() || "#71717a";
-        const colors = {
-          ct: cs.getPropertyValue("--ct").trim() || "#2563eb",
-          cu: cs.getPropertyValue("--cu").trim() || "#d97706",
-          cm: cs.getPropertyValue("--cm").trim() || "#059669"
-        };
-
-        // Horizontal grid & Y labels (4 ticks)
-        for (let i = 0; i <= 3; i++) {
-          const v = Math.round(yMin + ((yMax - yMin) * i) / 3);
+        for (let i = 0; i <= 4; i++) {
+          const v = Math.round(yMin + ((yMax - yMin) * i) / 4);
           const y = yAt(v);
           const line = document.createElementNS(ns, "line");
           line.setAttribute("x1", pad.left); line.setAttribute("x2", W - pad.right);
           line.setAttribute("y1", y); line.setAttribute("y2", y);
-          line.setAttribute("stroke", gridColor); line.setAttribute("stroke-width", "1");
+          line.setAttribute("stroke", colors.grid); line.setAttribute("stroke-width", "1");
           svg.appendChild(line);
 
           const lbl = document.createElementNS(ns, "text");
           lbl.setAttribute("x", pad.left - 6); lbl.setAttribute("y", y + 4);
           lbl.setAttribute("text-anchor", "end"); lbl.setAttribute("font-size", "11");
-          lbl.setAttribute("fill", textColor);
+          lbl.setAttribute("fill", colors.text);
           lbl.textContent = v + "ms";
           svg.appendChild(lbl);
         }
 
-        // X time labels (up to 5 ticks)
         const tickCount = Math.min(history.length, 5);
         for (let i = 0; i < tickCount; i++) {
           const idx = tickCount === 1 ? 0 : Math.round((i * (history.length - 1)) / (tickCount - 1));
-          const x = xAt(idx);
           const lbl = document.createElementNS(ns, "text");
-          lbl.setAttribute("x", x); lbl.setAttribute("y", H - 6);
+          lbl.setAttribute("x", xAt(idx)); lbl.setAttribute("y", H - 6);
           lbl.setAttribute("text-anchor", "middle"); lbl.setAttribute("font-size", "11");
-          lbl.setAttribute("fill", textColor);
+          lbl.setAttribute("fill", colors.text);
           lbl.textContent = fmtHM(history[idx].ts);
           svg.appendChild(lbl);
         }
 
-        // Draw series polylines + dots
-        ["ct", "cu", "cm"].forEach(function (k) {
+        activeIsps.forEach(function (k) {
           const pts = [];
           history.forEach(function (p, idx) {
-            if (p[k] && typeof p[k].avg_ms === "number") {
+            if (p && p[k] && typeof p[k].avg_ms === "number") {
               pts.push([xAt(idx), yAt(p[k].avg_ms)]);
             }
           });
@@ -1212,26 +1721,27 @@
             const poly = document.createElementNS(ns, "polyline");
             poly.setAttribute("fill", "none");
             poly.setAttribute("stroke", colors[k]);
-            poly.setAttribute("stroke-width", "2");
+            poly.setAttribute("stroke-width", "2.2");
             poly.setAttribute("stroke-linejoin", "round");
             poly.setAttribute("stroke-linecap", "round");
+            if (style.dash) poly.setAttribute("stroke-dasharray", style.dash);
             poly.setAttribute("points", pts.map(function (pt) { return pt[0].toFixed(1) + "," + pt[1].toFixed(1); }).join(" "));
             svg.appendChild(poly);
           }
-          if (pts.length <= 12) {
+          if (pts.length <= 36) {
+            const small = pts.length > 18;
             pts.forEach(function (pt) {
-              const c = document.createElementNS(ns, "circle");
-              c.setAttribute("cx", pt[0]); c.setAttribute("cy", pt[1]); c.setAttribute("r", "3.2");
-              c.setAttribute("fill", colors[k]);
-              svg.appendChild(c);
+              drawPointMarker(ns, svg, pt[0], pt[1], colors[k], colors.surface, style, small);
             });
+          } else if (pts.length > 0) {
+            const lastPt = pts[pts.length - 1];
+            drawPointMarker(ns, svg, lastPt[0], lastPt[1], colors[k], colors.surface, style, true);
           }
         });
 
-        // Interactive vertical crosshair
         const cursorLine = document.createElementNS(ns, "line");
         cursorLine.setAttribute("y1", pad.top); cursorLine.setAttribute("y2", H - pad.bottom);
-        cursorLine.setAttribute("stroke", textColor); cursorLine.setAttribute("stroke-dasharray", "3 3");
+        cursorLine.setAttribute("stroke", colors.text); cursorLine.setAttribute("stroke-dasharray", "3 3");
         cursorLine.setAttribute("stroke-width", "1"); cursorLine.style.display = "none";
         svg.appendChild(cursorLine);
 
@@ -1241,8 +1751,10 @@
           const x = xAt(idx);
           cursorLine.setAttribute("x1", x); cursorLine.setAttribute("x2", x);
           cursorLine.style.display = "";
-          const f = function (m) { return (m && m.avg_ms != null) ? (m.avg_ms + "ms" + (m.loss_pct > 0 ? "(" + m.loss_pct + "%丢)" : "")) : "超时"; };
-          readout.textContent = "采样时间 " + fmtHM(p.ts) + " · 电信 " + f(p.ct) + " · 联通 " + f(p.cu) + " · 移动 " + f(p.cm) + "（共 " + history.length + " 点）";
+          const f = function (m) { return (m && typeof m.avg_ms === "number") ? (m.avg_ms + "ms" + (m.loss_pct > 0 ? "(" + m.loss_pct + "%丢)" : "")) : "超时"; };
+          readout.textContent = "采样时间 " + fmtHM(p.ts) + " · " + activeIsps.map(function (k) {
+            return ISP_SHORT[k] + " " + f(p[k]);
+          }).join(" · ") + "（共 " + history.length + " 点）";
         }
         showIdx(history.length - 1);
 
@@ -1252,6 +1764,7 @@
         overlay.setAttribute("fill", "transparent"); overlay.style.cursor = "crosshair";
         function handleMove(clientX) {
           const rect = svg.getBoundingClientRect();
+          if (!rect.width) return;
           const relX = ((clientX - rect.left) / rect.width) * W;
           const ratio = Math.max(0, Math.min(1, (relX - pad.left) / plotW));
           const idx = history.length === 1 ? 0 : Math.round(ratio * (history.length - 1));
@@ -1435,10 +1948,24 @@
           document.querySelectorAll(".node-tab").forEach(function (b) {
             b.setAttribute("aria-selected", b === btn ? "true" : "false");
           });
-          if (latestProbeData) renderIspSection(latestProbeData);
-          else renderIspSection(null);
+          renderIspSection(latestProbeData);
         });
       });
+
+      ISP_KEYS.forEach(function (k) {
+        const card = document.getElementById("metricCard-" + k);
+        if (!card) return;
+        card.addEventListener("click", function () {
+          visibleIsps[k] = !visibleIsps[k];
+          renderIspSection(latestProbeData);
+        });
+      });
+
+      if (onlyOnlineCb) {
+        onlyOnlineCb.addEventListener("change", function () {
+          renderIspSection(latestProbeData);
+        });
+      }
 
       function createQrSvg(qr) {
         const ns = "http://www.w3.org/2000/svg";
@@ -1605,9 +2132,20 @@
         stopAutoRefresh();
         currentVault = null;
         latestProbeData = null;
+        activeIspNode = "compare";
+        ISP_KEYS.forEach(function (k) { visibleIsps[k] = true; });
+        if (onlyOnlineCb) onlyOnlineCb.checked = true;
+        document.querySelectorAll(".node-tab").forEach(function (b) {
+          b.setAttribute("aria-selected", b.getAttribute("data-node") === "compare" ? "true" : "false");
+        });
         safeRemove("session", SESSION_KEY);
         document.getElementById("subList").textContent = "";
         document.getElementById("syncGrid").textContent = "";
+        document.getElementById("compareBody").textContent = "";
+        document.getElementById("compareLegend").textContent = "";
+        document.getElementById("chartWrap").textContent = "";
+        const hiddenNote = document.getElementById("hiddenOfflineNote");
+        if (hiddenNote) { hiddenNote.classList.add("hidden"); hiddenNote.textContent = ""; }
         passwordInput.value = "";
         dashView.classList.add("hidden");
         loginView.classList.remove("hidden");
