@@ -22,8 +22,13 @@
       --accent-ink: #0d5c56;
       --ok: #15803d;
       --ok-soft: #eaf7ee;
+      --warn: #b45309;
+      --warn-soft: #fef5e7;
       --danger: #b91c1c;
       --danger-soft: #fef2f2;
+      --ct: #2563eb;
+      --cu: #d97706;
+      --cm: #059669;
       --shadow: 0 1px 2px rgba(24, 24, 27, 0.04), 0 8px 24px rgba(24, 24, 27, 0.05);
       --radius: 14px;
       --radius-sm: 8px;
@@ -46,8 +51,13 @@
       --accent-ink: #99f6e4;
       --ok: #4ade80;
       --ok-soft: rgba(74, 222, 128, 0.12);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
       --danger: #f87171;
-      --danger-soft: rgba(248, 113, 113, 0.12);
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --ct: #60a5fa;
+      --cu: #fbbf24;
+      --cm: #34d399;
       --shadow: 0 2px 8px rgba(0, 0, 0, 0.3), 0 12px 28px rgba(0, 0, 0, 0.22);
     }
 
@@ -67,18 +77,19 @@
         --accent-ink: #99f6e4;
         --ok: #4ade80;
         --ok-soft: rgba(74, 222, 128, 0.12);
+        --warn: #fbbf24;
+        --warn-soft: rgba(251, 191, 36, 0.14);
         --danger: #f87171;
-        --danger-soft: rgba(248, 113, 113, 0.12);
+        --danger-soft: rgba(248, 113, 113, 0.14);
+        --ct: #60a5fa;
+        --cu: #fbbf24;
+        --cm: #34d399;
         --shadow: 0 2px 8px rgba(0, 0, 0, 0.3), 0 12px 28px rgba(0, 0, 0, 0.22);
       }
     }
 
     *, *::before, *::after { box-sizing: border-box; }
-
-    ::selection {
-      background: var(--accent-soft);
-      color: var(--accent-ink);
-    }
+    ::selection { background: var(--accent-soft); color: var(--accent-ink); }
 
     body {
       margin: 0;
@@ -92,10 +103,7 @@
       font-variant-numeric: tabular-nums;
     }
 
-    :focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
     .icon {
       width: 16px;
@@ -138,11 +146,7 @@
       margin-bottom: 18px;
     }
 
-    .login-brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+    .login-brand { display: flex; align-items: center; gap: 10px; }
 
     .brand-mark {
       width: 34px;
@@ -155,36 +159,11 @@
       justify-content: center;
     }
 
-    .login-box h1 {
-      margin: 0;
-      font-size: 1.2rem;
-      font-weight: 700;
-      letter-spacing: -0.015em;
-    }
-
-    .login-sub {
-      margin: 0 0 20px;
-      font-size: 13.5px;
-      color: var(--text-secondary);
-    }
-
-    .field {
-      margin-bottom: 14px;
-    }
-
-    .field label {
-      display: block;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      margin-bottom: 6px;
-    }
-
-    .input-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
+    .login-box h1 { margin: 0; font-size: 1.2rem; font-weight: 700; letter-spacing: -0.015em; }
+    .login-sub { margin: 0 0 20px; font-size: 13.5px; color: var(--text-secondary); }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+    .input-wrap { position: relative; display: flex; align-items: center; }
 
     .input {
       width: 100%;
@@ -198,16 +177,8 @@
       transition: border-color 140ms ease, background-color 140ms ease;
     }
 
-    .input.mono {
-      font-family: var(--font-mono);
-      padding-right: 64px;
-    }
-
-    .input:focus {
-      border-color: var(--accent);
-      background: var(--surface);
-      outline: none;
-    }
+    .input.mono { font-family: var(--font-mono); padding-right: 64px; }
+    .input:focus { border-color: var(--accent); background: var(--surface); outline: none; }
 
     .reveal-btn {
       position: absolute;
@@ -221,11 +192,7 @@
       font-weight: 600;
       cursor: pointer;
     }
-
-    .reveal-btn:hover {
-      color: var(--text);
-      background: var(--border);
-    }
+    .reveal-btn:hover { color: var(--text); background: var(--border); }
 
     .check-row {
       display: flex;
@@ -236,13 +203,7 @@
       color: var(--text-secondary);
       cursor: pointer;
     }
-
-    .check-row input {
-      width: 16px;
-      height: 16px;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
+    .check-row input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
 
     .error-msg {
       margin: 0 0 14px;
@@ -271,63 +232,21 @@
       white-space: nowrap;
       transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
     }
-
-    .btn:hover:not(:disabled) {
-      background: var(--surface-subtle);
-      border-color: var(--border-strong);
-    }
-
-    .btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    .btn-primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-
-    html[data-theme="dark"] .btn-primary {
-      color: #091313;
-    }
-
+    .btn:hover:not(:disabled) { background: var(--surface-subtle); border-color: var(--border-strong); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    html[data-theme="dark"] .btn-primary { color: #091313; }
     @media (prefers-color-scheme: dark) {
-      html:not([data-theme="light"]) .btn-primary {
-        color: #091313;
-      }
+      html:not([data-theme="light"]) .btn-primary { color: #091313; }
     }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-full { width: 100%; padding: 11px 16px; font-size: 14.5px; }
+    .btn.copied { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
 
-    .btn-primary:hover:not(:disabled) {
-      background: var(--accent-hover);
-      border-color: var(--accent-hover);
-    }
+    .login-foot { margin-top: 16px; font-size: 12px; color: var(--text-muted); text-align: center; }
 
-    .btn-full {
-      width: 100%;
-      padding: 11px 16px;
-      font-size: 14.5px;
-    }
-
-    .btn.copied {
-      background: var(--ok-soft);
-      border-color: var(--ok);
-      color: var(--ok);
-    }
-
-    .login-foot {
-      margin-top: 16px;
-      font-size: 12px;
-      color: var(--text-muted);
-      text-align: center;
-    }
-
-    /* Dashboard shell */
-    .dash-wrap {
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 24px 20px 64px;
-    }
+    /* Dashboard */
+    .dash-wrap { max-width: 980px; margin: 0 auto; padding: 24px 20px 64px; }
 
     .dash-header {
       display: flex;
@@ -340,21 +259,8 @@
       margin-bottom: 24px;
     }
 
-    .dash-title-group h1 {
-      margin: 0 0 4px;
-      font-size: clamp(1.25rem, 2.5vw, 1.6rem);
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-
-    .dash-meta {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      color: var(--text-secondary);
-    }
+    .dash-title-group h1 { margin: 0 0 4px; font-size: clamp(1.25rem, 2.5vw, 1.6rem); font-weight: 700; letter-spacing: -0.02em; }
+    .dash-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); }
 
     .badge {
       display: inline-flex;
@@ -368,48 +274,27 @@
       background: var(--surface);
       color: var(--text-secondary);
     }
+    .badge-ok { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
+    .badge-warn { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
+    .badge-danger { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
+    .badge-accent { background: var(--accent-soft); border-color: transparent; color: var(--accent-ink); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
 
-    .badge-ok {
-      background: var(--ok-soft);
-      border-color: transparent;
-      color: var(--ok);
-    }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
-    .badge-accent {
-      background: var(--accent-soft);
-      border-color: transparent;
-      color: var(--accent-ink);
-    }
+    section { margin-top: 28px; }
+    section:first-of-type { margin-top: 0; }
 
-    .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: currentColor;
-    }
-
-    .header-actions {
+    .sec-head {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
     }
 
-    section {
-      margin-top: 28px;
-    }
-
-    section:first-of-type {
-      margin-top: 0;
-    }
-
-    h2 {
-      margin: 0 0 12px;
-      font-size: 1.05rem;
-      font-weight: 650;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    h2 { margin: 0; font-size: 1.05rem; font-weight: 650; display: flex; align-items: center; gap: 8px; }
 
     .panel {
       background: var(--surface);
@@ -418,97 +303,181 @@
       box-shadow: var(--shadow);
     }
 
-    /* Traffic bar panel */
-    .traffic-panel {
-      padding: 16px 18px;
-    }
+    /* 3-ISP Ping Panel */
+    .isp-panel { padding: 16px 18px; }
 
-    .traffic-top {
+    .isp-toolbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 10px;
-    }
-
-    .traffic-numbers {
-      font-size: 14px;
-      font-weight: 600;
-    }
-
-    .traffic-sub {
-      font-size: 12.5px;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    .progress-track {
-      height: 8px;
-      border-radius: 999px;
-      background: var(--surface-subtle);
-      overflow: hidden;
-      border: 1px solid var(--border);
-    }
-
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--accent);
-      border-radius: 999px;
-      transition: width 260ms ease;
-    }
-
-    /* Subscription rows */
-    .sub-list {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .sub-item {
-      padding: 16px 18px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
       border-bottom: 1px solid var(--border);
     }
 
-    .sub-item:last-child {
-      border-bottom: none;
+    .node-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .node-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+    .node-tab[aria-selected="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-ink);
     }
 
-    .sub-head {
+    .auto-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .auto-toggle input { accent-color: var(--accent); cursor: pointer; }
+
+    .isp-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .isp-metric {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .isp-metric-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .swatch { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .swatch-ct { background: var(--ct); }
+    .swatch-cu { background: var(--cu); }
+    .swatch-cm { background: var(--cm); }
+
+    .isp-metric-val {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin: 4px 0 2px;
+      letter-spacing: -0.02em;
+    }
+
+    .isp-metric-sub { font-size: 12px; color: var(--text-muted); }
+
+    .chart-shell {
+      position: relative;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      padding: 12px 12px 8px;
+    }
+
+    .chart-readout {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 8px;
-    }
-
-    .sub-name-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
       gap: 8px;
-    }
-
-    .sub-name {
-      font-size: 15.5px;
-      font-weight: 700;
-      margin: 0;
-    }
-
-    .sub-desc {
-      margin: 0 0 10px;
-      font-size: 13.5px;
+      font-size: 12.5px;
       color: var(--text-secondary);
+      margin-bottom: 8px;
+      min-height: 20px;
     }
 
-    .url-bar {
+    .chart-svg-wrap { width: 100%; overflow: hidden; }
+    .chart-svg-wrap svg { width: 100%; height: 180px; display: block; }
+
+    .chart-empty {
+      padding: 28px 16px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .compare-wrap {
+      margin-top: 14px;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .compare-table th, .compare-table td {
+      padding: 9px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .compare-table tr:last-child td { border-bottom: none; }
+    .compare-table th {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface-subtle);
+    }
+
+    /* Traffic grid */
+    .traffic-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .traffic-panel { padding: 16px 18px; }
+    .traffic-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .traffic-head h3 { margin: 0; font-size: 14.5px; font-weight: 700; }
+    .traffic-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .traffic-numbers { font-size: 13.5px; font-weight: 600; }
+    .traffic-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .progress-track { height: 8px; border-radius: 999px; background: var(--surface-subtle); overflow: hidden; border: 1px solid var(--border); }
+    .progress-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 999px; transition: width 260ms ease; }
+    .host-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-secondary); }
+
+    /* Subscription rows */
+    .sub-list { display: flex; flex-direction: column; }
+    .sub-item { padding: 16px 18px; border-bottom: 1px solid var(--border); }
+    .sub-item:last-child { border-bottom: none; }
+    .sub-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+    .sub-name-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .sub-name { font-size: 15.5px; font-weight: 700; margin: 0; }
+
+    .probe-strip {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 8px;
-      flex-wrap: wrap;
+      margin: 0 0 10px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
     }
+    .probe-cell { display: inline-flex; align-items: center; gap: 5px; color: var(--text-secondary); }
+    .probe-sep { color: var(--border-strong); user-select: none; }
+    .sub-desc { margin: 0 0 10px; font-size: 13.5px; color: var(--text-secondary); }
 
+    .url-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .url-code {
       flex: 1;
       min-width: 200px;
@@ -522,12 +491,7 @@
       overflow-wrap: anywhere;
       word-break: break-all;
     }
-
-    .btn-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
 
     .qr-drawer {
       margin-top: 12px;
@@ -538,59 +502,17 @@
       gap: 16px;
       flex-wrap: wrap;
     }
+    .qr-box { width: 148px; height: 148px; padding: 8px; border-radius: 10px; background: #ffffff; border: 1px solid #e2e0d7; flex-shrink: 0; }
+    .qr-box svg { width: 100%; height: 100%; display: block; }
+    .qr-caption { font-size: 13px; color: var(--text-secondary); max-width: 44ch; }
 
-    .qr-box {
-      width: 148px;
-      height: 148px;
-      padding: 8px;
-      border-radius: 10px;
-      background: #ffffff;
-      border: 1px solid #e2e0d7;
-      flex-shrink: 0;
-    }
-
-    .qr-box svg {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-
-    .qr-caption {
-      font-size: 13px;
-      color: var(--text-secondary);
-      max-width: 44ch;
-    }
-
-    /* Sync & routing section */
-    .sync-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-    }
-
-    .sync-card {
-      padding: 16px 18px;
-    }
-
-    .sync-card h3 {
-      margin: 0 0 8px;
-      font-size: 14.5px;
-      font-weight: 650;
-    }
-
-    .sync-card p, .sync-card li {
-      font-size: 13.5px;
-      color: var(--text-secondary);
-    }
-
-    .sync-card ol, .sync-card ul {
-      margin: 8px 0 0;
-      padding-left: 18px;
-    }
-
-    .sync-card li {
-      margin-bottom: 5px;
-    }
+    /* Sync grid */
+    .sync-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .sync-card { padding: 16px 18px; }
+    .sync-card h3 { margin: 0 0 8px; font-size: 14.5px; font-weight: 650; }
+    .sync-card p, .sync-card li { font-size: 13.5px; color: var(--text-secondary); }
+    .sync-card ol, .sync-card ul { margin: 8px 0 0; padding-left: 18px; }
+    .sync-card li { margin-bottom: 5px; }
 
     code {
       font-family: var(--font-mono);
@@ -615,25 +537,17 @@
     }
 
     @media (max-width: 720px) {
-      .dash-wrap {
-        padding: 16px 14px 48px;
-      }
-      .sync-grid {
-        grid-template-columns: 1fr;
-      }
-      .url-bar {
-        flex-direction: column;
-        align-items: stretch;
-      }
-      .url-code {
-        min-width: 0;
-      }
+      .dash-wrap { padding: 16px 14px 48px; }
+      .isp-metrics { grid-template-columns: 1fr; }
+      .traffic-grid { grid-template-columns: 1fr; }
+      .sync-grid { grid-template-columns: 1fr; }
+      .url-bar { flex-direction: column; align-items: stretch; }
+      .url-code { min-width: 0; }
+      .probe-sep { display: none; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        transition: none !important;
-      }
+      *, *::before, *::after { transition: none !important; }
     }
   </style>
 </head>
@@ -651,7 +565,7 @@
         <button type="button" class="btn" id="loginThemeBtn" aria-label="切换浅色或深色主题">主题</button>
       </div>
 
-      <p class="login-sub">请输入账号与口令在本地浏览器中解密你的自建订阅配置。</p>
+      <p class="login-sub">请输入账号与口令在本地浏览器中解密你的自建订阅与三网 Ping 探针。</p>
 
       <form id="loginForm" autocomplete="on">
         <div class="field">
@@ -674,18 +588,18 @@
 
         <p id="loginError" class="error-msg hidden" role="alert"></p>
 
-        <button type="submit" id="unlockBtn" class="btn btn-primary btn-full">解锁控制台</button>
+        <button type="button" id="unlockBtn" class="btn btn-primary btn-full">解锁控制台</button>
       </form>
 
       <div class="login-foot">AES-256-GCM · PBKDF2-SHA256 本地解密 · 仓库零明文</div>
     </div>
   </div>
 
-  <!-- DASHBOARD VIEW (empty until decrypted in memory) -->
+  <!-- DASHBOARD VIEW -->
   <div id="dashView" class="dash-wrap hidden">
     <header class="dash-header">
       <div class="dash-title-group">
-        <h1>节点订阅控制台</h1>
+        <h1>节点订阅与三网探针控制台</h1>
         <div class="dash-meta">
           <span class="badge badge-ok"><span class="dot"></span>已本地解密</span>
           <span id="metaUser" class="badge"></span>
@@ -693,6 +607,10 @@
         </div>
       </div>
       <div class="header-actions">
+        <button type="button" class="btn btn-primary" id="probeAllBtn">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          全部测活
+        </button>
         <button type="button" class="btn" id="dashThemeBtn">切换主题</button>
         <button type="button" class="btn" id="lockBtn">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -702,44 +620,157 @@
     </header>
 
     <main>
-      <section aria-labelledby="sec-traffic">
-        <h2 id="sec-traffic">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-          Lightlayer LA 实时流量监控
-        </h2>
-        <div class="panel traffic-panel">
-          <div class="traffic-top">
-            <div>
-              <div id="trafficMain" class="traffic-numbers">等待刷新实时流量…</div>
-              <div id="trafficSub" class="traffic-sub">套餐为 20 Mbps 不限流量（10 TB 仅作进度条参考上限）</div>
-            </div>
-            <button type="button" class="btn" id="refreshTrafficBtn">刷新用量</button>
+      <!-- 3-Node Zhejiang 3-ISP Pure ICMP Ping Section -->
+      <section aria-labelledby="sec-isp">
+        <div class="sec-head">
+          <h2 id="sec-isp">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>
+            三机 → 浙江三网纯 ICMP Ping（5 分钟更新 · 24h）
+          </h2>
+          <div class="header-actions">
+            <label class="auto-toggle">
+              <input type="checkbox" id="autoRefreshCb" checked>
+              <span id="countdownLabel">自动刷新 05:00</span>
+            </label>
           </div>
-          <div class="progress-track" aria-hidden="true">
-            <div id="trafficBar" class="progress-fill"></div>
+        </div>
+
+        <div class="panel isp-panel">
+          <div class="isp-toolbar">
+            <div class="node-tabs" role="tablist" aria-label="选择要查看的服务器节点">
+              <button type="button" class="node-tab" role="tab" data-node="lightlayer" aria-selected="true">
+                <span class="dot" id="tabdot-lightlayer"></span>🇺🇸 Lightlayer-LA
+              </button>
+              <button type="button" class="node-tab" role="tab" data-node="panstar" aria-selected="false">
+                <span class="dot" id="tabdot-panstar"></span>🇩🇪 PanstarCloud
+              </button>
+              <button type="button" class="node-tab" role="tab" data-node="akko" aria-selected="false">
+                <span class="dot" id="tabdot-akko"></span>🇩🇪 Akkocloud
+              </button>
+            </div>
+            <span id="ispLastSeen" class="badge">等待探针返回…</span>
+          </div>
+
+          <div class="isp-metrics">
+            <div class="isp-metric">
+              <div class="isp-metric-label"><span class="swatch swatch-ct"></span>浙江电信（杭州）</div>
+              <div class="isp-metric-val" id="ispVal-ct">--</div>
+              <div class="isp-metric-sub" id="ispSub-ct">丢包 -- · 24h --</div>
+            </div>
+            <div class="isp-metric">
+              <div class="isp-metric-label"><span class="swatch swatch-cu"></span>浙江联通（杭州）</div>
+              <div class="isp-metric-val" id="ispVal-cu">--</div>
+              <div class="isp-metric-sub" id="ispSub-cu">丢包 -- · 24h --</div>
+            </div>
+            <div class="isp-metric">
+              <div class="isp-metric-label"><span class="swatch swatch-cm"></span>浙江移动</div>
+              <div class="isp-metric-val" id="ispVal-cm">--</div>
+              <div class="isp-metric-sub" id="ispSub-cm">丢包 -- · 24h --</div>
+            </div>
+          </div>
+
+          <div class="chart-shell">
+            <div class="chart-readout" id="chartReadout">
+              <span>悬停或点击趋势图查看任意 5 分钟采样点的三网纯 Ping 延迟</span>
+            </div>
+            <div class="chart-svg-wrap" id="chartWrap">
+              <div class="chart-empty">等待加载 24 小时三网纯 ICMP Ping 趋势数据…</div>
+            </div>
+          </div>
+
+          <div class="compare-wrap">
+            <table class="compare-table" aria-label="三台机器浙江三网纯 Ping 横向对比">
+              <thead>
+                <tr>
+                  <th>服务器</th>
+                  <th>浙江电信</th>
+                  <th>浙江联通</th>
+                  <th>浙江移动</th>
+                  <th>外部 TCP 443</th>
+                  <th>最近上报</th>
+                </tr>
+              </thead>
+              <tbody id="compareBody"></tbody>
+            </table>
           </div>
         </div>
       </section>
 
+      <!-- Dual-Host Traffic & Health -->
+      <section aria-labelledby="sec-traffic">
+        <div class="sec-head">
+          <h2 id="sec-traffic">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            双机实时流量与主机状态
+          </h2>
+          <span id="probeTimestamp" class="badge">等待探测</span>
+        </div>
+        <div class="traffic-grid">
+          <div class="panel traffic-panel">
+            <div class="traffic-head">
+              <h3>🇺🇸 Lightlayer-LA</h3>
+              <span class="badge badge-accent">下载专用 · 不限流量</span>
+            </div>
+            <div class="traffic-top">
+              <div>
+                <div id="trafficMain" class="traffic-numbers">正在等待探测结果…</div>
+                <div id="trafficSub" class="traffic-sub">20 Mbps 不限流量（10 TB 参考条）</div>
+              </div>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div id="trafficBar" class="progress-fill"></div>
+            </div>
+            <div id="hostStrip" class="host-strip">
+              <span>主机健康：等待探针返回…</span>
+            </div>
+          </div>
+
+          <div class="panel traffic-panel">
+            <div class="traffic-head">
+              <h3>🇩🇪 PanstarCloud</h3>
+              <span class="badge">低延迟主力 · 750 GB</span>
+            </div>
+            <div class="traffic-top">
+              <div>
+                <div id="psTrafficMain" class="traffic-numbers">正在等待探测结果…</div>
+                <div id="psTrafficSub" class="traffic-sub">只读拉取 3x-ui 主机状态与订阅配额</div>
+              </div>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div id="psTrafficBar" class="progress-fill"></div>
+            </div>
+            <div id="psHostStrip" class="host-strip">
+              <span>主机健康：等待探针返回…</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Subscriptions & Local 1-RTT Probe -->
       <section aria-labelledby="sec-subs">
-        <h2 id="sec-subs">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-          一键订阅与扫码导入
-        </h2>
+        <div class="sec-head">
+          <h2 id="sec-subs">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            本机 1-RTT 准 Ping 与一键订阅
+          </h2>
+        </div>
         <div id="subList" class="panel sub-list"></div>
       </section>
 
+      <!-- Sync & Routing -->
       <section aria-labelledby="sec-sync">
-        <h2 id="sec-sync">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>
-          多设备同步与 DE&amp;US 路由分工
-        </h2>
+        <div class="sec-head">
+          <h2 id="sec-sync">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>
+            多设备同步与 DE&amp;US 路由分工
+          </h2>
+        </div>
         <div id="syncGrid" class="sync-grid"></div>
       </section>
     </main>
 
     <footer class="footer">
-      <span>本地内存解密渲染 · 刷新或关闭标签页不残留明文</span>
+      <span>纯 ICMP 三网探针（每 5 分钟采样）+ 本机复用 1-RTT 准 Ping</span>
       <span>禁止搜索引擎索引</span>
     </footer>
   </div>
@@ -749,6 +780,8 @@
     (function () {
       const SESSION_KEY = "sub_hub_session_v1";
       const THEME_KEY = "sub_hub_theme_v1";
+      const AUTO_SEC = 300;
+      const NODE_LABELS = { lightlayer: "🇺🇸 Lightlayer-LA", panstar: "🇩🇪 PanstarCloud", akko: "🇩🇪 Akkocloud" };
       const vaultEnvelope = JSON.parse(document.getElementById("vault-data").textContent || "null");
 
       const root = document.documentElement;
@@ -761,13 +794,23 @@
       const rememberSession = document.getElementById("rememberSession");
       const loginError = document.getElementById("loginError");
       const unlockBtn = document.getElementById("unlockBtn");
+      const probeAllBtn = document.getElementById("probeAllBtn");
+      const autoRefreshCb = document.getElementById("autoRefreshCb");
+      const countdownLabel = document.getElementById("countdownLabel");
 
       let currentVault = null;
+      let latestProbeData = null;
+      let activeIspNode = "lightlayer";
+      let countdownSec = AUTO_SEC;
+      let countdownTimer = null;
+      const probeState = {};
 
-      // Theme helper
-      function safeGet(store, key) { try { return store.getItem(key); } catch (e) { return null; } }
-      function safeSet(store, key, val) { try { store.setItem(key, val); } catch (e) {} }
-      function safeRemove(store, key) { try { store.removeItem(key); } catch (e) {} }
+      function getStore(kind) {
+        try { return kind === "session" ? window.sessionStorage : window.localStorage; } catch (e) { return null; }
+      }
+      function safeGet(kind, key) { try { const s = getStore(kind); return s ? s.getItem(key) : null; } catch (e) { return null; } }
+      function safeSet(kind, key, val) { try { const s = getStore(kind); if (s) s.setItem(key, val); } catch (e) {} }
+      function safeRemove(kind, key) { try { const s = getStore(kind); if (s) s.removeItem(key); } catch (e) {} }
 
       function effectiveTheme() {
         const attr = root.getAttribute("data-theme");
@@ -782,16 +825,16 @@
       function toggleTheme() {
         const next = effectiveTheme() === "dark" ? "light" : "dark";
         root.setAttribute("data-theme", next);
-        safeSet(localStorage, THEME_KEY, next);
+        safeSet("local", THEME_KEY, next);
         syncThemeBtns();
+        if (latestProbeData) renderIspSection(latestProbeData);
       }
-      const savedTheme = safeGet(localStorage, THEME_KEY);
+      const savedTheme = safeGet("local", THEME_KEY);
       if (savedTheme === "dark" || savedTheme === "light") root.setAttribute("data-theme", savedTheme);
       syncThemeBtns();
       document.getElementById("loginThemeBtn").addEventListener("click", toggleTheme);
       document.getElementById("dashThemeBtn").addEventListener("click", toggleTheme);
 
-      // Password reveal toggle
       togglePwdBtn.addEventListener("click", function () {
         const isPwd = passwordInput.type === "password";
         passwordInput.type = isPwd ? "text" : "password";
@@ -799,7 +842,6 @@
         togglePwdBtn.setAttribute("aria-expanded", isPwd ? "true" : "false");
       });
 
-      // Base64 -> Uint8Array
       function b64ToBytes(str) {
         const bin = atob(str);
         const bytes = new Uint8Array(bin.length);
@@ -808,37 +850,18 @@
       }
 
       async function decryptVault(username, password) {
-        if (!vaultEnvelope || !vaultEnvelope.ct) {
-          throw new Error("未检测到加密数据块，请先运行封包脚本。");
-        }
-        if (!window.crypto || !window.crypto.subtle) {
-          throw new Error("当前浏览器环境不支持 Web Crypto API（请通过 HTTPS 或现代浏览器打开）。");
-        }
+        if (!vaultEnvelope || !vaultEnvelope.ct) throw new Error("未检测到加密数据块。");
+        if (!window.crypto || !window.crypto.subtle) throw new Error("当前浏览器环境不支持 Web Crypto API。");
         const enc = new TextEncoder();
-        const keyMaterial = await crypto.subtle.importKey(
-          "raw",
-          enc.encode(username + ":" + password),
-          "PBKDF2",
-          false,
-          ["deriveKey"]
-        );
+        const keyMaterial = await crypto.subtle.importKey("raw", enc.encode(username + ":" + password), "PBKDF2", false, ["deriveKey"]);
         const aesKey = await crypto.subtle.deriveKey(
-          {
-            name: "PBKDF2",
-            salt: b64ToBytes(vaultEnvelope.salt),
-            iterations: vaultEnvelope.iter || 600000,
-            hash: "SHA-256"
-          },
+          { name: "PBKDF2", salt: b64ToBytes(vaultEnvelope.salt), iterations: vaultEnvelope.iter || 600000, hash: "SHA-256" },
           keyMaterial,
           { name: "AES-GCM", length: 256 },
           false,
           ["decrypt"]
         );
-        const plainBuf = await crypto.subtle.decrypt(
-          { name: "AES-GCM", iv: b64ToBytes(vaultEnvelope.iv) },
-          aesKey,
-          b64ToBytes(vaultEnvelope.ct)
-        );
+        const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(vaultEnvelope.iv) }, aesKey, b64ToBytes(vaultEnvelope.ct));
         return JSON.parse(new TextDecoder().decode(plainBuf));
       }
 
@@ -859,17 +882,13 @@
         try { document.execCommand("copy"); } catch (e) {}
         document.body.removeChild(ta);
       }
-
       function bindCopyBtn(btn, text) {
         const orig = btn.textContent;
         btn.addEventListener("click", function () {
           copyText(text).then(function () {
             btn.textContent = "已复制";
             btn.classList.add("copied");
-            setTimeout(function () {
-              btn.textContent = orig;
-              btn.classList.remove("copied");
-            }, 1500);
+            setTimeout(function () { btn.textContent = orig; btn.classList.remove("copied"); }, 1500);
           });
         });
       }
@@ -882,39 +901,523 @@
         return v.toFixed(i >= 2 ? 2 : 0) + " " + units[i];
       }
 
-      async function fetchLightlayerTraffic() {
+      function fmtHM(ts) {
+        if (!ts) return "--:--";
+        const d = new Date(ts * 1000);
+        return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+      }
+
+      function fmtAgo(ts) {
+        if (!ts) return "未上报";
+        const diff = Math.max(0, Math.floor(Date.now() / 1000) - ts);
+        if (diff < 60) return diff + " 秒前";
+        if (diff < 3600) return Math.floor(diff / 60) + " 分钟前";
+        return Math.floor(diff / 3600) + " 小时前";
+      }
+
+      function setBadge(el, text, cls) {
+        if (!el) return;
+        el.textContent = "";
+        const dot = document.createElement("span");
+        dot.className = "dot";
+        el.appendChild(dot);
+        el.appendChild(document.createTextNode(text));
+        el.className = "badge " + (cls || "");
+      }
+
+      function updateDiagnosis(nodeId) {
+        const st = probeState[nodeId] || {};
+        const diagEl = document.getElementById("diag-" + nodeId);
+        if (!diagEl) return;
+        const loc = st.local;
+        const rem = st.remote;
+        if (!loc && !rem) return;
+
+        if (rem && rem.status === "offline") {
+          setBadge(diagEl, "服务器离线", "badge-danger");
+        } else if (loc && loc.status === "ok" && (!rem || rem.status === "ok" || rem.status === "na")) {
+          setBadge(diagEl, loc.ms > 350 ? "可用但偏慢" : "状态正常", loc.ms > 350 ? "badge-warn" : "badge-ok");
+        } else if (loc && loc.status === "fail" && rem && rem.status === "ok") {
+          setBadge(diagEl, "仅本机不可达（线路/网络）", "badge-warn");
+        } else if (loc && loc.status === "fail") {
+          setBadge(diagEl, "本机超时", "badge-danger");
+        }
+      }
+
+      // Warmup 1 connection + 2 keep-alive measurements -> min 1-RTT (eliminates 2 extra TCP+TLS handshake RTTs)
+      async function probeLocalNode(node) {
+        const locEl = document.getElementById("loc-" + node.id);
+        setBadge(locEl, "预热测速…", "");
+        const targetUrl = node.pongUrl || node.probeUrl || node.subUrl;
+        const singleFetch = async function (timeoutMs) {
+          const ctrl = new AbortController();
+          const timer = setTimeout(function () { ctrl.abort(); }, timeoutMs);
+          const t0 = performance.now();
+          try {
+            await fetch(targetUrl, { mode: "no-cors", cache: "no-store", signal: ctrl.signal });
+            clearTimeout(timer);
+            return Math.max(1, Math.round(performance.now() - t0));
+          } catch (e) {
+            clearTimeout(timer);
+            throw e;
+          }
+        };
+
+        try {
+          // 1. Warmup (TCP + TLS handshake)
+          await singleFetch(4500);
+          // 2. Two warm 1-RTT probes on kept-alive connection
+          const r1 = await singleFetch(3500);
+          const r2 = await singleFetch(3500);
+          const best = Math.min(r1, r2);
+          let label = (best > 350 ? "偏慢 · " : "在线 · ") + best + " ms";
+
+          // Optional reverse pure ICMP ping on Lightlayer when hosted on GitHub Pages
+          if (node.pingMeUrl && location.origin === "https://newshawn.github.io") {
+            try {
+              const pr = await fetch(node.pingMeUrl, { cache: "no-store" });
+              if (pr.ok) {
+                const pj = await pr.json();
+                if (pj.icmp_ok && pj.avg_ms != null) {
+                  label = "ICMP " + Math.round(pj.avg_ms) + " ms · 1-RTT " + best + " ms";
+                }
+              }
+            } catch (e) {}
+          }
+
+          probeState[node.id] = Object.assign(probeState[node.id] || {}, { local: { status: "ok", ms: best } });
+          setBadge(locEl, label, best > 350 ? "badge-warn" : "badge-ok");
+        } catch (err) {
+          probeState[node.id] = Object.assign(probeState[node.id] || {}, { local: { status: "fail", ms: null } });
+          setBadge(locEl, "超时 / 不可达", "badge-danger");
+        }
+        updateDiagnosis(node.id);
+      }
+
+      // Render 24h SVG trend chart + 3-ISP metrics + 3-node comparison table
+      function renderIspSection(data) {
+        const isp = data && data.isp_ping;
+        const tcp = (data && data.tcp_probes) || {};
+        const nodesMap = (isp && isp.nodes) || {};
+
+        // Update tab status dots
+        ["lightlayer", "panstar", "akko"].forEach(function (nid) {
+          const nd = nodesMap[nid];
+          const dot = document.getElementById("tabdot-" + nid);
+          if (!dot) return;
+          if (nd && nd.fresh) dot.style.color = "var(--ok)";
+          else if (nd && nd.last_ts) dot.style.color = "var(--warn)";
+          else dot.style.color = "var(--text-muted)";
+        });
+
+        // Update comparison table
+        const tbody = document.getElementById("compareBody");
+        tbody.textContent = "";
+        ["lightlayer", "panstar", "akko"].forEach(function (nid) {
+          const nd = nodesMap[nid] || {};
+          const sm = nd.summary || {};
+          const tr = document.createElement("tr");
+
+          const tdName = document.createElement("td");
+          tdName.textContent = NODE_LABELS[nid];
+          tr.appendChild(tdName);
+
+          ["ct", "cu", "cm"].forEach(function (k) {
+            const td = document.createElement("td");
+            const m = sm[k];
+            if (m && m.latest_ms != null) {
+              td.textContent = m.latest_ms + " ms" + (m.latest_loss > 0 ? " (" + m.latest_loss + "%丢)" : "");
+            } else {
+              td.textContent = nd.last_ts ? "超时" : "待接入";
+              td.style.color = "var(--text-muted)";
+            }
+            tr.appendChild(td);
+          });
+
+          const tdTcp = document.createElement("td");
+          const tp = tcp[nid];
+          if (tp && tp.ok) {
+            tdTcp.textContent = "在线 · " + tp.ms + " ms";
+            tdTcp.style.color = "var(--ok)";
+          } else if (tp) {
+            tdTcp.textContent = "离线";
+            tdTcp.style.color = "var(--danger)";
+          } else {
+            tdTcp.textContent = "--";
+          }
+          tr.appendChild(tdTcp);
+
+          const tdSeen = document.createElement("td");
+          tdSeen.textContent = nd.last_ts ? fmtAgo(nd.last_ts) : "待装 Agent";
+          tdSeen.style.color = "var(--text-muted)";
+          tr.appendChild(tdSeen);
+          tbody.appendChild(tr);
+        });
+
+        // Active node detail
+        const cur = nodesMap[activeIspNode] || {};
+        const sum = cur.summary || {};
+        const lastSeenEl = document.getElementById("ispLastSeen");
+        if (cur.last_ts) {
+          setBadge(lastSeenEl, (cur.fresh ? "5 分钟同步正常 · " : "上报滞后 · ") + fmtAgo(cur.last_ts), cur.fresh ? "badge-ok" : "badge-warn");
+        } else {
+          setBadge(lastSeenEl, "该节点尚未接入 5 分钟上报 Agent", "");
+        }
+
+        ["ct", "cu", "cm"].forEach(function (k) {
+          const m = sum[k] || {};
+          const valEl = document.getElementById("ispVal-" + k);
+          const subEl = document.getElementById("ispSub-" + k);
+          if (m.latest_ms != null) {
+            valEl.textContent = m.latest_ms + " ms";
+            const range = (m.min_ms != null && m.max_ms != null) ? (m.min_ms + "–" + m.max_ms + " ms") : "--";
+            subEl.textContent = "丢包 " + (m.latest_loss != null ? m.latest_loss : 0) + "% · 24h " + range;
+          } else {
+            valEl.textContent = "--";
+            subEl.textContent = cur.last_ts ? "本次探测超时" : "等待节点上报";
+          }
+        });
+
+        renderSvgChart(cur.history || []);
+      }
+
+      function renderSvgChart(history) {
+        const wrap = document.getElementById("chartWrap");
+        const readout = document.getElementById("chartReadout");
+        wrap.textContent = "";
+
+        if (!history || history.length === 0) {
+          readout.textContent = "该节点尚未收到 5 分钟三网采样数据";
+          const empty = document.createElement("div");
+          empty.className = "chart-empty";
+          empty.textContent = activeIspNode === "lightlayer"
+            ? "暂无历史点位，请点击右上角「全部测活」刷新。"
+            : "在 " + NODE_LABELS[activeIspNode] + " 上运行一键上报脚本后，此处自动呈现 24 小时浙江三网纯 ICMP Ping 曲线（无需更新网页）。";
+          wrap.appendChild(empty);
+          return;
+        }
+
+        const allVals = [];
+        history.forEach(function (p) {
+          ["ct", "cu", "cm"].forEach(function (k) {
+            if (p[k] && typeof p[k].avg_ms === "number") allVals.push(p[k].avg_ms);
+          });
+        });
+
+        if (allVals.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "chart-empty";
+          empty.textContent = "最近采样点全部超时，暂无有效延迟数值。";
+          wrap.appendChild(empty);
+          return;
+        }
+
+        const W = 760, H = 180;
+        const pad = { top: 14, right: 16, bottom: 26, left: 44 };
+        const plotW = W - pad.left - pad.right;
+        const plotH = H - pad.top - pad.bottom;
+
+        const minRaw = Math.min.apply(null, allVals);
+        const maxRaw = Math.max.apply(null, allVals);
+        const yMin = Math.max(0, Math.floor((minRaw - 15) / 20) * 20);
+        const yMax = Math.max(yMin + 40, Math.ceil((maxRaw + 15) / 20) * 20);
+
+        const xAt = function (idx) {
+          if (history.length === 1) return pad.left + plotW / 2;
+          return pad.left + (idx / (history.length - 1)) * plotW;
+        };
+        const yAt = function (val) {
+          return pad.top + plotH - ((val - yMin) / (yMax - yMin)) * plotH;
+        };
+
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+        svg.setAttribute("role", "img");
+        svg.setAttribute("aria-label", "24小时浙江三网纯 ICMP Ping 趋势图");
+
+        const cs = getComputedStyle(document.documentElement);
+        const gridColor = cs.getPropertyValue("--border").trim() || "#e2e0d7";
+        const textColor = cs.getPropertyValue("--text-muted").trim() || "#71717a";
+        const colors = {
+          ct: cs.getPropertyValue("--ct").trim() || "#2563eb",
+          cu: cs.getPropertyValue("--cu").trim() || "#d97706",
+          cm: cs.getPropertyValue("--cm").trim() || "#059669"
+        };
+
+        // Horizontal grid & Y labels (4 ticks)
+        for (let i = 0; i <= 3; i++) {
+          const v = Math.round(yMin + ((yMax - yMin) * i) / 3);
+          const y = yAt(v);
+          const line = document.createElementNS(ns, "line");
+          line.setAttribute("x1", pad.left); line.setAttribute("x2", W - pad.right);
+          line.setAttribute("y1", y); line.setAttribute("y2", y);
+          line.setAttribute("stroke", gridColor); line.setAttribute("stroke-width", "1");
+          svg.appendChild(line);
+
+          const lbl = document.createElementNS(ns, "text");
+          lbl.setAttribute("x", pad.left - 6); lbl.setAttribute("y", y + 4);
+          lbl.setAttribute("text-anchor", "end"); lbl.setAttribute("font-size", "11");
+          lbl.setAttribute("fill", textColor);
+          lbl.textContent = v + "ms";
+          svg.appendChild(lbl);
+        }
+
+        // X time labels (up to 5 ticks)
+        const tickCount = Math.min(history.length, 5);
+        for (let i = 0; i < tickCount; i++) {
+          const idx = tickCount === 1 ? 0 : Math.round((i * (history.length - 1)) / (tickCount - 1));
+          const x = xAt(idx);
+          const lbl = document.createElementNS(ns, "text");
+          lbl.setAttribute("x", x); lbl.setAttribute("y", H - 6);
+          lbl.setAttribute("text-anchor", "middle"); lbl.setAttribute("font-size", "11");
+          lbl.setAttribute("fill", textColor);
+          lbl.textContent = fmtHM(history[idx].ts);
+          svg.appendChild(lbl);
+        }
+
+        // Draw series polylines + dots
+        ["ct", "cu", "cm"].forEach(function (k) {
+          const pts = [];
+          history.forEach(function (p, idx) {
+            if (p[k] && typeof p[k].avg_ms === "number") {
+              pts.push([xAt(idx), yAt(p[k].avg_ms)]);
+            }
+          });
+          if (pts.length >= 2) {
+            const poly = document.createElementNS(ns, "polyline");
+            poly.setAttribute("fill", "none");
+            poly.setAttribute("stroke", colors[k]);
+            poly.setAttribute("stroke-width", "2");
+            poly.setAttribute("stroke-linejoin", "round");
+            poly.setAttribute("stroke-linecap", "round");
+            poly.setAttribute("points", pts.map(function (pt) { return pt[0].toFixed(1) + "," + pt[1].toFixed(1); }).join(" "));
+            svg.appendChild(poly);
+          }
+          if (pts.length <= 12) {
+            pts.forEach(function (pt) {
+              const c = document.createElementNS(ns, "circle");
+              c.setAttribute("cx", pt[0]); c.setAttribute("cy", pt[1]); c.setAttribute("r", "3.2");
+              c.setAttribute("fill", colors[k]);
+              svg.appendChild(c);
+            });
+          }
+        });
+
+        // Interactive vertical crosshair
+        const cursorLine = document.createElementNS(ns, "line");
+        cursorLine.setAttribute("y1", pad.top); cursorLine.setAttribute("y2", H - pad.bottom);
+        cursorLine.setAttribute("stroke", textColor); cursorLine.setAttribute("stroke-dasharray", "3 3");
+        cursorLine.setAttribute("stroke-width", "1"); cursorLine.style.display = "none";
+        svg.appendChild(cursorLine);
+
+        function showIdx(idx) {
+          const p = history[idx];
+          if (!p) return;
+          const x = xAt(idx);
+          cursorLine.setAttribute("x1", x); cursorLine.setAttribute("x2", x);
+          cursorLine.style.display = "";
+          const f = function (m) { return (m && m.avg_ms != null) ? (m.avg_ms + "ms" + (m.loss_pct > 0 ? "(" + m.loss_pct + "%丢)" : "")) : "超时"; };
+          readout.textContent = "采样时间 " + fmtHM(p.ts) + " · 电信 " + f(p.ct) + " · 联通 " + f(p.cu) + " · 移动 " + f(p.cm) + "（共 " + history.length + " 点）";
+        }
+        showIdx(history.length - 1);
+
+        const overlay = document.createElementNS(ns, "rect");
+        overlay.setAttribute("x", pad.left); overlay.setAttribute("y", pad.top);
+        overlay.setAttribute("width", plotW); overlay.setAttribute("height", plotH);
+        overlay.setAttribute("fill", "transparent"); overlay.style.cursor = "crosshair";
+        function handleMove(clientX) {
+          const rect = svg.getBoundingClientRect();
+          const relX = ((clientX - rect.left) / rect.width) * W;
+          const ratio = Math.max(0, Math.min(1, (relX - pad.left) / plotW));
+          const idx = history.length === 1 ? 0 : Math.round(ratio * (history.length - 1));
+          showIdx(idx);
+        }
+        overlay.addEventListener("mousemove", function (e) { handleMove(e.clientX); });
+        overlay.addEventListener("click", function (e) { handleMove(e.clientX); });
+        overlay.addEventListener("touchstart", function (e) { if (e.touches[0]) handleMove(e.touches[0].clientX); }, { passive: true });
+        svg.appendChild(overlay);
+        wrap.appendChild(svg);
+      }
+
+      async function probeServerSide() {
         const mainEl = document.getElementById("trafficMain");
         const subEl = document.getElementById("trafficSub");
         const barEl = document.getElementById("trafficBar");
-        const ll = (currentVault && currentVault.nodes || []).find(function (n) { return n.statsUrl; });
-        if (!ll) {
-          mainEl.textContent = "未配置实时流量接口";
-          return;
-        }
-        if (location.protocol === "file:") {
-          mainEl.textContent = "本地离线预览模式（部署到 https://newshawn.github.io/sub-hub/ 后自动拉取实时用量）";
-          subEl.textContent = "服务端 CORS 已限定仅允许 https://newshawn.github.io 来源读取";
+        const hostStrip = document.getElementById("hostStrip");
+        const psMainEl = document.getElementById("psTrafficMain");
+        const psSubEl = document.getElementById("psTrafficSub");
+        const psBarEl = document.getElementById("psTrafficBar");
+        const psHostStrip = document.getElementById("psHostStrip");
+        const tsBadge = document.getElementById("probeTimestamp");
+        const nodes = (currentVault && currentVault.nodes) || [];
+
+        if (location.origin !== "https://newshawn.github.io" || !currentVault || !currentVault.serverProbeUrl) {
+          mainEl.textContent = "本地预览模式（推送线上后自动拉取实时用量）";
+          subEl.textContent = "服务端汇聚探针因 CORS 仅对 GitHub Pages 放行";
           barEl.style.width = "1%";
+          hostStrip.textContent = "主机健康：线上地址自动显示 Xray / 内存 / 负载 / 运行时长";
+          psMainEl.textContent = "本地预览模式（推送线上后自动拉取 750 GB 用量）";
+          psSubEl.textContent = "通过 Lightlayer 只读代理采集 3x-ui 状态";
+          psBarEl.style.width = "1%";
+          psHostStrip.textContent = "主机健康：线上地址自动显示 Xray / CPU / 内存 / 运行时长";
+          tsBadge.textContent = "本地预览";
+          renderIspSection(null);
+          nodes.forEach(function (n) {
+            setBadge(document.getElementById("rem-" + n.id), "仅线上启用", "");
+            probeState[n.id] = Object.assign(probeState[n.id] || {}, { remote: { status: "na" } });
+            updateDiagnosis(n.id);
+          });
           return;
         }
-        mainEl.textContent = "正在拉取 Lightlayer 实时用量…";
+
+        nodes.forEach(function (n) { setBadge(document.getElementById("rem-" + n.id), "探测中…", ""); });
+        mainEl.textContent = "正在拉取 Lightlayer 实时流量与探针…";
+        psMainEl.textContent = "正在拉取 PanstarCloud 只读流量与状态…";
+
         try {
-          const resp = await fetch(ll.statsUrl, { cache: "no-store" });
+          const ctrl = new AbortController();
+          const timer = setTimeout(function () { ctrl.abort(); }, 8000);
+          const resp = await fetch(currentVault.serverProbeUrl, { cache: "no-store", signal: ctrl.signal });
+          clearTimeout(timer);
           if (!resp.ok) throw new Error("HTTP " + resp.status);
           const data = await resp.json();
-          const up = Number(data.upload_bytes || 0);
-          const dn = Number(data.download_bytes || 0);
+          latestProbeData = data;
+
+          // Lightlayer card
+          const tr = data.traffic || {};
+          const up = Number(tr.upload_bytes || 0);
+          const dn = Number(tr.download_bytes || 0);
           const used = up + dn;
-          const totalBytes = 10995116277760;
-          const pct = Math.min(100, Math.max(0.5, (used / totalBytes) * 100));
+          const quota = Number(tr.quota_bytes || 10995116277760);
+          const pct = Math.min(100, Math.max(0.5, (used / quota) * 100));
           mainEl.textContent = "已用 " + formatBytes(used) + "（上传 " + formatBytes(up) + " · 下载 " + formatBytes(dn) + "）";
           subEl.textContent = "不限流量套餐 · 10 TB 参考条 · 到期日 2027-11-29";
           barEl.style.width = pct.toFixed(2) + "%";
+
+          const h = data.host || {};
+          hostStrip.textContent = "";
+          [
+            { text: h.xray_active ? "Xray 运行中" : "Xray 异常", cls: h.xray_active ? "badge-ok" : "badge-danger" },
+            { text: "内存 " + (h.mem_used_pct != null ? h.mem_used_pct + "%" : "-"), cls: "" },
+            { text: "负载 " + (h.load_1m != null ? h.load_1m : "-"), cls: "" },
+            { text: "运行 " + (h.uptime_hours != null ? h.uptime_hours + "h" : "-"), cls: "" }
+          ].forEach(function (it) {
+            const sp = document.createElement("span");
+            sp.className = "badge " + it.cls;
+            sp.textContent = it.text;
+            hostStrip.appendChild(sp);
+          });
+
+          // PanstarCloud read-only card
+          const ps = data.panstar || {};
+          const psTr = ps.traffic;
+          if (psTr && psTr.quota_bytes > 0) {
+            const psUp = Number(psTr.upload_bytes || 0);
+            const psDn = Number(psTr.download_bytes || 0);
+            const psUsed = psUp + psDn;
+            const psQuota = Number(psTr.quota_bytes);
+            const psPct = Math.min(100, Math.max(0.5, (psUsed / psQuota) * 100));
+            psMainEl.textContent = "已用 " + formatBytes(psUsed) + " / " + formatBytes(psQuota) + "（" + psPct.toFixed(1) + "%）";
+            psSubEl.textContent = "上传 " + formatBytes(psUp) + " · 下载 " + formatBytes(psDn) + " · 长期有效";
+            psBarEl.style.width = psPct.toFixed(2) + "%";
+          } else {
+            psMainEl.textContent = "暂未获取到 PanstarCloud 流量配额";
+            psBarEl.style.width = "0%";
+          }
+
+          const psH = ps.host;
+          psHostStrip.textContent = "";
+          if (psH) {
+            [
+              { text: psH.xray_active ? ("Xray 运行中" + (psH.xray_ver ? " " + psH.xray_ver : "")) : "Xray 异常", cls: psH.xray_active ? "badge-ok" : "badge-danger" },
+              { text: "CPU " + (psH.cpu_pct != null ? psH.cpu_pct + "%" : "-"), cls: "" },
+              { text: "内存 " + (psH.mem_used_pct != null ? psH.mem_used_pct + "%" : "-"), cls: "" },
+              { text: "负载 " + (psH.load_1m != null ? psH.load_1m : "-"), cls: "" },
+              { text: "运行 " + (psH.uptime_hours != null ? psH.uptime_hours + "h" : "-"), cls: "" }
+            ].forEach(function (it) {
+              const sp = document.createElement("span");
+              sp.className = "badge " + it.cls;
+              sp.textContent = it.text;
+              psHostStrip.appendChild(sp);
+            });
+          } else {
+            psHostStrip.textContent = "主机健康：3x-ui 只读接口暂不可达";
+          }
+
+          const tcp = data.tcp_probes || {};
+          nodes.forEach(function (n) {
+            const r = tcp[n.id];
+            const remEl = document.getElementById("rem-" + n.id);
+            if (r && r.ok) {
+              probeState[n.id] = Object.assign(probeState[n.id] || {}, { remote: { status: "ok", ms: r.ms } });
+              setBadge(remEl, "在线 · " + r.ms + " ms", "badge-ok");
+            } else {
+              probeState[n.id] = Object.assign(probeState[n.id] || {}, { remote: { status: "offline", ms: null } });
+              setBadge(remEl, "离线 / 超时", "badge-danger");
+            }
+            updateDiagnosis(n.id);
+          });
+
+          renderIspSection(data);
+          tsBadge.textContent = "最近探测 " + new Date().toTimeString().slice(0, 8);
         } catch (err) {
-          mainEl.textContent = "暂无法直连拉取实时用量（不影响复制订阅）";
-          subEl.textContent = "可在 FlClash 的 Lightlayer 独立卡片中直接刷新查看";
+          mainEl.textContent = "无法连接 Lightlayer 汇聚探针（不影响复制订阅）";
+          subEl.textContent = "可查看下方「本机 1-RTT」测速结果判断连通性";
+          hostStrip.textContent = "主机健康：汇聚探针请求失败";
+          tsBadge.textContent = "探针超时";
+          nodes.forEach(function (n) {
+            setBadge(document.getElementById("rem-" + n.id), "探针不可达", "badge-warn");
+            probeState[n.id] = Object.assign(probeState[n.id] || {}, { remote: { status: "na" } });
+            updateDiagnosis(n.id);
+          });
         }
       }
+
+      async function runAllProbes() {
+        if (!currentVault) return;
+        probeAllBtn.disabled = true;
+        countdownSec = AUTO_SEC;
+        const nodes = currentVault.nodes || [];
+        nodes.forEach(function (n) { probeState[n.id] = {}; });
+        await Promise.all([probeServerSide(), Promise.all(nodes.map(probeLocalNode))]);
+        probeAllBtn.disabled = false;
+      }
+
+      function startAutoRefresh() {
+        stopAutoRefresh();
+        countdownSec = AUTO_SEC;
+        countdownTimer = setInterval(function () {
+          if (!currentVault) { stopAutoRefresh(); return; }
+          if (!autoRefreshCb.checked) {
+            countdownLabel.textContent = "自动刷新已暂停";
+            return;
+          }
+          countdownSec -= 1;
+          if (countdownSec <= 0) {
+            countdownSec = AUTO_SEC;
+            runAllProbes();
+          }
+          const m = String(Math.floor(countdownSec / 60)).padStart(2, "0");
+          const s = String(countdownSec % 60).padStart(2, "0");
+          countdownLabel.textContent = "自动刷新 " + m + ":" + s;
+        }, 1000);
+      }
+
+      function stopAutoRefresh() {
+        if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+      }
+
+      document.querySelectorAll(".node-tab").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          activeIspNode = btn.getAttribute("data-node");
+          document.querySelectorAll(".node-tab").forEach(function (b) {
+            b.setAttribute("aria-selected", b === btn ? "true" : "false");
+          });
+          if (latestProbeData) renderIspSection(latestProbeData);
+          else renderIspSection(null);
+        });
+      });
 
       function createQrSvg(qr) {
         const ns = "http://www.w3.org/2000/svg";
@@ -923,15 +1426,10 @@
         svg.setAttribute("role", "img");
         svg.setAttribute("aria-label", "订阅二维码");
         const bg = document.createElementNS(ns, "rect");
-        bg.setAttribute("x", "0"); bg.setAttribute("y", "0");
-        bg.setAttribute("width", "37"); bg.setAttribute("height", "37");
-        bg.setAttribute("fill", "#ffffff");
+        bg.setAttribute("x", "0"); bg.setAttribute("y", "0"); bg.setAttribute("width", "37"); bg.setAttribute("height", "37"); bg.setAttribute("fill", "#ffffff");
         const path = document.createElementNS(ns, "path");
-        path.setAttribute("style", "stroke:#000000");
-        path.setAttribute("transform", qr.transform || "translate(2,2.5)");
-        path.setAttribute("d", qr.d);
-        svg.appendChild(bg);
-        svg.appendChild(path);
+        path.setAttribute("style", "stroke:#000000"); path.setAttribute("transform", qr.transform || "translate(2,2.5)"); path.setAttribute("d", qr.d);
+        svg.appendChild(bg); svg.appendChild(path);
         return svg;
       }
 
@@ -940,7 +1438,6 @@
         document.getElementById("metaUser").textContent = "账号：" + username;
         document.getElementById("metaUpdated").textContent = "封包日期：" + (vault.updated || "");
 
-        // Render subscription cards
         const subList = document.getElementById("subList");
         subList.textContent = "";
         (vault.nodes || []).forEach(function (node) {
@@ -962,35 +1459,61 @@
             nameRow.appendChild(sp);
           });
           head.appendChild(nameRow);
+
+          const diagBadge = document.createElement("span");
+          diagBadge.id = "diag-" + node.id;
+          diagBadge.className = "badge";
+          diagBadge.textContent = "待测活";
+          head.appendChild(diagBadge);
           item.appendChild(head);
 
+          const probeStrip = document.createElement("div");
+          probeStrip.className = "probe-strip";
+          const locCell = document.createElement("span");
+          locCell.className = "probe-cell";
+          locCell.appendChild(document.createTextNode("本机 1-RTT："));
+          const locBadge = document.createElement("span");
+          locBadge.id = "loc-" + node.id;
+          locBadge.className = "badge";
+          locBadge.textContent = "测速中…";
+          locCell.appendChild(locBadge);
+          probeStrip.appendChild(locCell);
+
+          const sep = document.createElement("span");
+          sep.className = "probe-sep"; sep.textContent = "|";
+          probeStrip.appendChild(sep);
+
+          const remCell = document.createElement("span");
+          remCell.className = "probe-cell";
+          remCell.appendChild(document.createTextNode("外部 TCP 443："));
+          const remBadge = document.createElement("span");
+          remBadge.id = "rem-" + node.id;
+          remBadge.className = "badge";
+          remBadge.textContent = "等待…";
+          remCell.appendChild(remBadge);
+          probeStrip.appendChild(remCell);
+          item.appendChild(probeStrip);
+
           const desc = document.createElement("p");
-          desc.className = "sub-desc";
-          desc.textContent = node.desc || "";
+          desc.className = "sub-desc"; desc.textContent = node.desc || "";
           item.appendChild(desc);
 
           const urlBar = document.createElement("div");
           urlBar.className = "url-bar";
           const urlCode = document.createElement("div");
-          urlCode.className = "url-code";
-          urlCode.textContent = node.subUrl;
+          urlCode.className = "url-code"; urlCode.textContent = node.subUrl;
           urlBar.appendChild(urlCode);
 
           const btnRow = document.createElement("div");
           btnRow.className = "btn-row";
-
           const copySubBtn = document.createElement("button");
-          copySubBtn.type = "button";
-          copySubBtn.className = "btn btn-primary";
-          copySubBtn.textContent = "一键复制订阅";
+          copySubBtn.type = "button"; copySubBtn.className = "btn btn-primary"; copySubBtn.textContent = "一键复制订阅";
           bindCopyBtn(copySubBtn, node.subUrl);
           btnRow.appendChild(copySubBtn);
 
           if (node.vlessUri) {
             const copyVlessBtn = document.createElement("button");
-            copyVlessBtn.type = "button";
-            copyVlessBtn.className = "btn";
-            copyVlessBtn.textContent = "复制 VLESS";
+            copyVlessBtn.type = "button"; copyVlessBtn.className = "btn"; copyVlessBtn.textContent = "复制 VLESS";
             bindCopyBtn(copyVlessBtn, node.vlessUri);
             btnRow.appendChild(copyVlessBtn);
           }
@@ -998,22 +1521,14 @@
           let qrDrawer = null;
           if (node.qr) {
             const qrBtn = document.createElement("button");
-            qrBtn.type = "button";
-            qrBtn.className = "btn";
-            qrBtn.textContent = "扫码二维码";
-            qrBtn.setAttribute("aria-expanded", "false");
-
+            qrBtn.type = "button"; qrBtn.className = "btn"; qrBtn.textContent = "扫码二维码"; qrBtn.setAttribute("aria-expanded", "false");
             qrDrawer = document.createElement("div");
             qrDrawer.className = "qr-drawer hidden";
             const qrBox = document.createElement("div");
-            qrBox.className = "qr-box";
-            qrBox.appendChild(createQrSvg(node.qr));
+            qrBox.className = "qr-box"; qrBox.appendChild(createQrSvg(node.qr));
             const qrCap = document.createElement("div");
-            qrCap.className = "qr-caption";
-            qrCap.textContent = "使用手机端 FlClash / Clash Meta 扫描该二维码，直接导入 " + node.name + " 订阅与流量卡片。";
-            qrDrawer.appendChild(qrBox);
-            qrDrawer.appendChild(qrCap);
-
+            qrCap.className = "qr-caption"; qrCap.textContent = "使用手机端 FlClash / Clash Meta 扫描该二维码，直接导入 " + node.name + " 订阅与流量卡片。";
+            qrDrawer.appendChild(qrBox); qrDrawer.appendChild(qrCap);
             qrBtn.addEventListener("click", function () {
               const hidden = qrDrawer.classList.toggle("hidden");
               qrBtn.textContent = hidden ? "扫码二维码" : "收起二维码";
@@ -1028,61 +1543,48 @@
           subList.appendChild(item);
         });
 
-        // Render sync & routing section
         const syncGrid = document.getElementById("syncGrid");
         syncGrid.textContent = "";
-
         const davCard = document.createElement("div");
         davCard.className = "panel sync-card";
-        const davH = document.createElement("h3");
-        davH.textContent = "坚果云 WebDAV 全量同步（全部 5 卡片）";
+        const davH = document.createElement("h3"); davH.textContent = "坚果云 WebDAV 全量同步（全部 5 卡片）";
         davCard.appendChild(davH);
-
-        const davBar = document.createElement("div");
-        davBar.className = "url-bar";
-        const davCode = document.createElement("div");
-        davCode.className = "url-code";
+        const davBar = document.createElement("div"); davBar.className = "url-bar";
+        const davCode = document.createElement("div"); davCode.className = "url-code";
         davCode.textContent = (vault.webdav && vault.webdav.url) || "https://dav.jianguoyun.com/dav/";
-        const davBtn = document.createElement("button");
-        davBtn.type = "button";
-        davBtn.className = "btn";
-        davBtn.textContent = "复制地址";
+        const davBtn = document.createElement("button"); davBtn.type = "button"; davBtn.className = "btn"; davBtn.textContent = "复制地址";
         bindCopyBtn(davBtn, davCode.textContent);
-        davBar.appendChild(davCode);
-        davBar.appendChild(davBtn);
+        davBar.appendChild(davCode); davBar.appendChild(davBtn);
         davCard.appendChild(davBar);
-
         const davOl = document.createElement("ol");
         ((vault.webdav && vault.webdav.steps) || []).forEach(function (st) {
-          const li = document.createElement("li");
-          li.textContent = st;
-          davOl.appendChild(li);
+          const li = document.createElement("li"); li.textContent = st; davOl.appendChild(li);
         });
         davCard.appendChild(davOl);
         syncGrid.appendChild(davCard);
 
         const routeCard = document.createElement("div");
         routeCard.className = "panel sync-card";
-        const routeH = document.createElement("h3");
-        routeH.textContent = "DE&US 主配置策略分工";
+        const routeH = document.createElement("h3"); routeH.textContent = "DE&US 主配置策略分工";
         routeCard.appendChild(routeH);
         const routeUl = document.createElement("ul");
         (vault.routingNotes || []).forEach(function (note) {
-          const li = document.createElement("li");
-          li.textContent = note;
-          routeUl.appendChild(li);
+          const li = document.createElement("li"); li.textContent = note; routeUl.appendChild(li);
         });
         routeCard.appendChild(routeUl);
         syncGrid.appendChild(routeCard);
 
         loginView.classList.add("hidden");
         dashView.classList.remove("hidden");
-        fetchLightlayerTraffic();
+        runAllProbes();
+        startAutoRefresh();
       }
 
       function lockPortal() {
+        stopAutoRefresh();
         currentVault = null;
-        safeRemove(sessionStorage, SESSION_KEY);
+        latestProbeData = null;
+        safeRemove("session", SESSION_KEY);
         document.getElementById("subList").textContent = "";
         document.getElementById("syncGrid").textContent = "";
         passwordInput.value = "";
@@ -1092,37 +1594,48 @@
       }
 
       document.getElementById("lockBtn").addEventListener("click", lockPortal);
-      document.getElementById("refreshTrafficBtn").addEventListener("click", fetchLightlayerTraffic);
+      probeAllBtn.addEventListener("click", runAllProbes);
 
-      loginForm.addEventListener("submit", async function (e) {
-        e.preventDefault();
+      async function doUnlock() {
         loginError.classList.add("hidden");
         const u = usernameInput.value.trim();
         const p = passwordInput.value;
-        if (!u || !p) return;
+        if (!u || !p) {
+          loginError.textContent = "请输入用户名和口令。";
+          loginError.classList.remove("hidden");
+          return;
+        }
 
         unlockBtn.disabled = true;
         unlockBtn.textContent = "正在本地解密…";
         try {
           const vault = await decryptVault(u, p);
-          if (rememberSession.checked) {
-            safeSet(sessionStorage, SESSION_KEY, JSON.stringify({ u: u, p: p }));
-          } else {
-            safeRemove(sessionStorage, SESSION_KEY);
-          }
+          if (rememberSession.checked) safeSet("session", SESSION_KEY, JSON.stringify({ u: u, p: p }));
+          else safeRemove("session", SESSION_KEY);
           renderDashboard(vault, u);
         } catch (err) {
-          loginError.textContent = "账号或口令不正确，无法解密配置。";
+          if (err && err.message && (err.message.includes("Web Crypto") || err.message.includes("加密数据块"))) {
+            loginError.textContent = err.message + "（右侧预览沙箱若受限，可推送到 HTTPS 线上地址后解锁）";
+          } else {
+            loginError.textContent = "账号或口令不正确，无法解密配置。";
+          }
           loginError.classList.remove("hidden");
         } finally {
           unlockBtn.disabled = false;
           unlockBtn.textContent = "解锁控制台";
         }
+      }
+
+      loginForm.addEventListener("submit", function (e) { e.preventDefault(); doUnlock(); });
+      unlockBtn.addEventListener("click", doUnlock);
+      [usernameInput, passwordInput].forEach(function (inp) {
+        inp.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") { e.preventDefault(); doUnlock(); }
+        });
       });
 
-      // Auto-restore within same tab session if opted in
       (async function tryRestore() {
-        const raw = safeGet(sessionStorage, SESSION_KEY);
+        const raw = safeGet("session", SESSION_KEY);
         if (!raw) return;
         try {
           const saved = JSON.parse(raw);
@@ -1131,7 +1644,7 @@
             renderDashboard(vault, saved.u);
           }
         } catch (e) {
-          safeRemove(sessionStorage, SESSION_KEY);
+          safeRemove("session", SESSION_KEY);
         }
       })();
     })();
