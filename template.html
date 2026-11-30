@@ -928,7 +928,13 @@
       const visibleIsps = { ct: true, cu: true, cm: true };
       let countdownSec = AUTO_SEC;
       let countdownTimer = null;
+      let sessionGen = 0;
+      let isUnlocking = false;
+      let activeProbeAbort = null;
       const probeState = {};
+
+      function isValidMs(v) { return typeof v === "number" && Number.isFinite(v) && v >= 0; }
+      function isValidTs(v) { return typeof v === "number" && Number.isFinite(v) && v > 0; }
 
       function getStore(kind) {
         try { return kind === "session" ? window.sessionStorage : window.localStorage; } catch (e) { return null; }
@@ -952,11 +958,21 @@
         root.setAttribute("data-theme", next);
         safeSet("local", THEME_KEY, next);
         syncThemeBtns();
-        if (latestProbeData) renderIspSection(latestProbeData);
+        if (currentVault) renderIspSection(latestProbeData);
       }
       const savedTheme = safeGet("local", THEME_KEY);
       if (savedTheme === "dark" || savedTheme === "light") root.setAttribute("data-theme", savedTheme);
       syncThemeBtns();
+      if (window.matchMedia) {
+        const mq = window.matchMedia("(prefers-color-scheme: dark)");
+        const onSysTheme = function () {
+          if (!root.getAttribute("data-theme")) {
+            syncThemeBtns();
+            if (currentVault) renderIspSection(latestProbeData);
+          }
+        };
+        if (mq.addEventListener) mq.addEventListener("change", onSysTheme);
+      }
       document.getElementById("loginThemeBtn").addEventListener("click", toggleTheme);
       document.getElementById("dashThemeBtn").addEventListener("click", toggleTheme);
 
@@ -1072,7 +1088,8 @@
       // Warmup 1 connection + 2 keep-alive HEAD measurements -> min 1-RTT
       // For nodes without a dedicated 204 pongUrl, probe /ping-probe on the same :2096 origin
       // so Chrome ORB does not tear down HTTP/1.1 keep-alive sockets on 200 application/yaml responses.
-      async function probeLocalNode(node) {
+      async function probeLocalNode(node, gen, parentSignal) {
+        if (gen !== sessionGen) return;
         const locEl = document.getElementById("loc-" + node.id);
         setBadge(locEl, "预热测速…", "");
         let targetUrl = node.pongUrl || node.probeUrl || node.subUrl;
@@ -1081,14 +1098,21 @@
         }
         const singleFetch = async function (timeoutMs) {
           const ctrl = new AbortController();
+          const onAbort = function () { ctrl.abort(); };
+          if (parentSignal) {
+            if (parentSignal.aborted) { ctrl.abort(); }
+            else { parentSignal.addEventListener("abort", onAbort, { once: true }); }
+          }
           const timer = setTimeout(function () { ctrl.abort(); }, timeoutMs);
           const t0 = performance.now();
           try {
             await fetch(targetUrl, { method: "HEAD", mode: "no-cors", cache: "no-store", signal: ctrl.signal });
             clearTimeout(timer);
+            if (parentSignal) parentSignal.removeEventListener("abort", onAbort);
             return Math.max(1, Math.round(performance.now() - t0));
           } catch (e) {
             clearTimeout(timer);
+            if (parentSignal) parentSignal.removeEventListener("abort", onAbort);
             throw e;
           }
         };
@@ -1096,34 +1120,43 @@
         try {
           // 1. Warmup (TCP + TLS handshake)
           await singleFetch(4500);
+          if (gen !== sessionGen) return;
           await new Promise(function (r) { setTimeout(r, 60); });
+          if (gen !== sessionGen) return;
           // 2. Two warm 1-RTT probes on kept-alive connection
           const r1 = await singleFetch(3500);
+          if (gen !== sessionGen) return;
           await new Promise(function (r) { setTimeout(r, 40); });
+          if (gen !== sessionGen) return;
           const r2 = await singleFetch(3500);
+          if (gen !== sessionGen) return;
           const best = Math.min(r1, r2);
           let label = (best > 350 ? "偏慢 · " : "在线 · ") + best + " ms";
 
           // Optional reverse pure ICMP ping on Lightlayer when hosted on GitHub Pages
           if (node.pingMeUrl && location.origin === "https://newshawn.github.io") {
             try {
-              const pr = await fetch(node.pingMeUrl, { cache: "no-store" });
+              const pr = await fetch(node.pingMeUrl, { cache: "no-store", signal: parentSignal });
+              if (gen !== sessionGen) return;
               if (pr.ok) {
                 const pj = await pr.json();
-                if (pj.icmp_ok && pj.avg_ms != null) {
+                if (gen !== sessionGen) return;
+                if (pj.icmp_ok && isValidMs(pj.avg_ms)) {
                   label = "ICMP " + Math.round(pj.avg_ms) + " ms · 1-RTT " + best + " ms";
                 }
               }
             } catch (e) {}
           }
 
+          if (gen !== sessionGen) return;
           probeState[node.id] = Object.assign(probeState[node.id] || {}, { local: { status: "ok", ms: best } });
           setBadge(locEl, label, best > 350 ? "badge-warn" : "badge-ok");
         } catch (err) {
+          if (gen !== sessionGen) return;
           probeState[node.id] = Object.assign(probeState[node.id] || {}, { local: { status: "fail", ms: null } });
           setBadge(locEl, "超时 / 不可达", "badge-danger");
         }
-        updateDiagnosis(node.id);
+        if (gen === sessionGen) updateDiagnosis(node.id);
       }
 
       function getIspColors() {
@@ -1146,7 +1179,7 @@
           const online = Boolean(tcp[nid] && tcp[nid].ok === true);
           const nd = nodesMap[nid];
           const hasData = Boolean(nd && Array.isArray(nd.history) && nd.history.some(function (p) {
-            return ISP_KEYS.some(function (k) { return p && p[k] && typeof p[k].avg_ms === "number"; });
+            return p && isValidTs(p.ts) && ISP_KEYS.some(function (k) { return p[k] && isValidMs(p[k].avg_ms); });
           }));
           return online && hasData;
         });
@@ -1248,19 +1281,18 @@
           if (pill) pill.textContent = visibleIsps[k] ? "显示中" : "已隐藏";
         });
 
-        // Compute fastest online node per ISP for green highlighting
+        // Compute fastest online node(s) per ISP (require >=2 valid values for that ISP; highlight ties jointly)
         const bestByIsp = {};
         ISP_KEYS.forEach(function (k) {
-          let bestVal = Infinity;
-          let bestId = null;
+          const valid = [];
           eligible.forEach(function (nid) {
             const m = nodesMap[nid] && nodesMap[nid].summary && nodesMap[nid].summary[k];
-            if (m && typeof m.latest_ms === "number" && m.latest_ms < bestVal) {
-              bestVal = m.latest_ms;
-              bestId = nid;
-            }
+            if (m && isValidMs(m.latest_ms)) valid.push({ nid: nid, ms: m.latest_ms });
           });
-          if (eligible.length >= 2 && bestId) bestByIsp[k] = bestId;
+          if (valid.length >= 2) {
+            const bestVal = Math.min.apply(null, valid.map(function (v) { return v.ms; }));
+            bestByIsp[k] = valid.filter(function (v) { return Math.abs(v.ms - bestVal) < 0.05; }).map(function (v) { return v.nid; });
+          }
         });
 
         // Update comparison table & subscription card badges
@@ -1280,9 +1312,9 @@
           const cardIspEl = document.getElementById("ispcard-" + nid);
           if (cardIspEl) {
             const parts = [];
-            if (sm.ct && typeof sm.ct.latest_ms === "number") parts.push("电信 " + Math.round(sm.ct.latest_ms));
-            if (sm.cu && typeof sm.cu.latest_ms === "number") parts.push("联通 " + Math.round(sm.cu.latest_ms));
-            if (sm.cm && typeof sm.cm.latest_ms === "number") parts.push("移动 " + Math.round(sm.cm.latest_ms));
+            if (sm.ct && isValidMs(sm.ct.latest_ms)) parts.push("电信 " + Math.round(sm.ct.latest_ms));
+            if (sm.cu && isValidMs(sm.cu.latest_ms)) parts.push("联通 " + Math.round(sm.cu.latest_ms));
+            if (sm.cm && isValidMs(sm.cm.latest_ms)) parts.push("移动 " + Math.round(sm.cm.latest_ms));
             if (parts.length > 0) {
               setBadge(cardIspEl, parts.join(" · ") + " ms", nd.fresh ? "badge-ok" : "badge-warn");
             } else if (nd.last_ts) {
@@ -1292,7 +1324,7 @@
             }
           }
 
-          if (onlyOnline && hasTcp && !isOnline) {
+          if (onlyOnline && data && !isOnline) {
             hiddenCount++;
             return;
           }
@@ -1305,13 +1337,13 @@
           ISP_KEYS.forEach(function (k) {
             const td = document.createElement("td");
             const m = sm[k];
-            if (m && typeof m.latest_ms === "number") {
+            if (m && isValidMs(m.latest_ms)) {
               td.textContent = m.latest_ms + " ms" + (m.latest_loss > 0 ? " (" + m.latest_loss + "%丢)" : "");
-              if (bestByIsp[k] === nid) {
+              if (bestByIsp[k] && bestByIsp[k].indexOf(nid) !== -1) {
                 td.className = "cell-best";
                 const tag = document.createElement("span");
                 tag.className = "best-tag";
-                tag.textContent = "最快";
+                tag.textContent = bestByIsp[k].length > 1 ? "并列" : "最快";
                 td.appendChild(tag);
               }
             } else {
@@ -1379,7 +1411,7 @@
           ISP_KEYS.forEach(function (k) {
             const vals = eligible.map(function (nid) {
               const m = nodesMap[nid] && nodesMap[nid].summary && nodesMap[nid].summary[k];
-              return m && typeof m.latest_ms === "number" ? { nid: nid, ms: m.latest_ms } : null;
+              return m && isValidMs(m.latest_ms) ? { nid: nid, ms: m.latest_ms } : null;
             }).filter(Boolean).sort(function (a, b) { return a.ms - b.ms; });
 
             const valEl = document.getElementById("ispVal-" + k);
@@ -1413,18 +1445,67 @@
             const m = sum[k] || {};
             const valEl = document.getElementById("ispVal-" + k);
             const subEl = document.getElementById("ispSub-" + k);
-            if (typeof m.latest_ms === "number") {
+            if (isValidMs(m.latest_ms)) {
               valEl.textContent = m.latest_ms + " ms";
-              const range = (m.min_ms != null && m.max_ms != null) ? (m.min_ms + "–" + m.max_ms + " ms") : "--";
-              subEl.textContent = "丢包 " + (m.latest_loss != null ? m.latest_loss : 0) + "% · 24h " + range;
+              const range = (isValidMs(m.min_ms) && isValidMs(m.max_ms)) ? (m.min_ms + "–" + m.max_ms + " ms") : "--";
+              subEl.textContent = "丢包 " + (isValidMs(m.latest_loss) ? m.latest_loss : 0) + "% · 24h " + range;
             } else {
               valEl.textContent = "--";
               subEl.textContent = cur.last_ts ? "本次探测超时" : "节点离线 · 待接入";
             }
           });
 
-          renderSingleSvg(activeIspNode, cur.history || []);
+          renderSingleSvg(activeIspNode, Array.isArray(cur.history) ? cur.history : []);
         }
+      }
+
+      function drawGapAwareSeries(ns, svg, pts, xAtTs, yAt, color, surface, style, strokeWidth) {
+        const GAP_SEC = 900;
+        let seg = [];
+        const flushSeg = function () {
+          if (seg.length >= 2) {
+            const poly = document.createElementNS(ns, "polyline");
+            poly.setAttribute("fill", "none");
+            poly.setAttribute("stroke", color);
+            poly.setAttribute("stroke-width", strokeWidth);
+            poly.setAttribute("stroke-linejoin", "round");
+            poly.setAttribute("stroke-linecap", "round");
+            if (style.dash) poly.setAttribute("stroke-dasharray", style.dash);
+            poly.setAttribute("points", seg.map(function (pt) {
+              return xAtTs(pt.ts).toFixed(1) + "," + yAt(pt.ms).toFixed(1);
+            }).join(" "));
+            svg.appendChild(poly);
+          }
+          seg = [];
+        };
+        pts.forEach(function (pt, idx) {
+          if (idx > 0 && (pt.ts - pts[idx - 1].ts) > GAP_SEC) flushSeg();
+          seg.push(pt);
+        });
+        flushSeg();
+
+        if (pts.length <= 36) {
+          const small = pts.length > 18;
+          pts.forEach(function (pt) {
+            drawPointMarker(ns, svg, xAtTs(pt.ts), yAt(pt.ms), color, surface, style, small);
+          });
+        } else {
+          const step = Math.max(1, Math.ceil(pts.length / 12));
+          pts.forEach(function (pt, idx) {
+            if (idx === 0 || idx === pts.length - 1 || idx % step === 0) {
+              drawPointMarker(ns, svg, xAtTs(pt.ts), yAt(pt.ms), color, surface, style, true);
+            }
+          });
+        }
+      }
+
+      function svgClientXToViewBoxX(svg, clientX, W) {
+        if (svg.getScreenCTM) {
+          const ctm = svg.getScreenCTM();
+          if (ctm && ctm.a) return (clientX - ctm.e) / ctm.a;
+        }
+        const rect = svg.getBoundingClientRect();
+        return rect.width ? ((clientX - rect.left) / rect.width) * W : null;
       }
 
       function renderCompareSvg(data, eligible) {
@@ -1468,16 +1549,17 @@
         const allVals = [];
 
         eligible.forEach(function (nid) {
-          const hist = (nodesMap[nid] && nodesMap[nid].history) || [];
+          const rawHist = nodesMap[nid] && nodesMap[nid].history;
+          const hist = Array.isArray(rawHist) ? rawHist : [];
           const style = NODE_STYLES[nid] || NODE_STYLES.lightlayer;
           activeIsps.forEach(function (k) {
             const pts = hist.filter(function (p) {
-              return p && typeof p.ts === "number" && p[k] && typeof p[k].avg_ms === "number";
+              return p && isValidTs(p.ts) && p[k] && isValidMs(p[k].avg_ms);
             }).map(function (p) {
               allTs.push(p.ts);
               allVals.push(p[k].avg_ms);
-              return { ts: p.ts, ms: p[k].avg_ms, loss: p[k].loss_pct || 0 };
-            });
+              return { ts: p.ts, ms: p[k].avg_ms, loss: isValidMs(p[k].loss_pct) ? p[k].loss_pct : 0 };
+            }).sort(function (a, b) { return a.ts - b.ts; });
             if (pts.length > 0) {
               seriesList.push({ nid: nid, isp: k, pts: pts, color: colors[k], style: style });
             }
@@ -1539,29 +1621,7 @@
         }
 
         seriesList.forEach(function (s) {
-          if (s.pts.length >= 2) {
-            const poly = document.createElementNS(ns, "polyline");
-            poly.setAttribute("fill", "none");
-            poly.setAttribute("stroke", s.color);
-            poly.setAttribute("stroke-width", s.nid === "lightlayer" ? "2.2" : "2.1");
-            poly.setAttribute("stroke-linejoin", "round");
-            poly.setAttribute("stroke-linecap", "round");
-            if (s.style.dash) poly.setAttribute("stroke-dasharray", s.style.dash);
-            poly.setAttribute("points", s.pts.map(function (pt) {
-              return xAtTs(pt.ts).toFixed(1) + "," + yAt(pt.ms).toFixed(1);
-            }).join(" "));
-            svg.appendChild(poly);
-          }
-          if (s.pts.length <= 36) {
-            const small = s.pts.length > 18;
-            s.pts.forEach(function (pt) {
-              drawPointMarker(ns, svg, xAtTs(pt.ts), yAt(pt.ms), s.color, colors.surface, s.style, small);
-            });
-          } else {
-            // Keep endpoint marker on dense 24h series so line identity stays crisp
-            const lastPt = s.pts[s.pts.length - 1];
-            drawPointMarker(ns, svg, xAtTs(lastPt.ts), yAt(lastPt.ms), s.color, colors.surface, s.style, true);
-          }
+          drawGapAwareSeries(ns, svg, s.pts, xAtTs, yAt, s.color, colors.surface, s.style, s.nid === "lightlayer" ? "2.2" : "2.1");
         });
 
         const cursorLine = document.createElementNS(ns, "line");
@@ -1603,19 +1663,19 @@
         overlay.setAttribute("width", plotW); overlay.setAttribute("height", plotH);
         overlay.setAttribute("fill", "transparent"); overlay.style.cursor = "crosshair";
         function handlePos(clientX) {
-          const rect = svg.getBoundingClientRect();
-          if (!rect.width) return;
-          const rel = Math.max(0, Math.min(1, ((clientX - rect.left) / rect.width * W - pad.left) / plotW));
+          const vx = svgClientXToViewBoxX(svg, clientX, W);
+          if (vx === null) return;
+          const rel = Math.max(0, Math.min(1, (vx - pad.left) / plotW));
           showAtTs(Math.round(minTs + rel * spanTs));
         }
-        overlay.addEventListener("mousemove", function (e) { handlePos(e.clientX); });
+        overlay.addEventListener("pointermove", function (e) { handlePos(e.clientX); });
+        overlay.addEventListener("pointerdown", function (e) { handlePos(e.clientX); });
         overlay.addEventListener("click", function (e) { handlePos(e.clientX); });
-        overlay.addEventListener("touchstart", function (e) { if (e.touches[0]) handlePos(e.touches[0].clientX); }, { passive: true });
         svg.appendChild(overlay);
         wrap.appendChild(svg);
       }
 
-      function renderSingleSvg(nid, history) {
+      function renderSingleSvg(nid, rawHistory) {
         const wrap = document.getElementById("chartWrap");
         const readout = document.getElementById("chartReadout");
         const legend = document.getElementById("compareLegend");
@@ -1625,8 +1685,9 @@
         const colors = getIspColors();
         const activeIsps = ISP_KEYS.filter(function (k) { return visibleIsps[k]; });
         const style = NODE_STYLES[nid] || NODE_STYLES.lightlayer;
+        const history = Array.isArray(rawHistory) ? rawHistory.filter(function (p) { return p && isValidTs(p.ts); }).sort(function (a, b) { return a.ts - b.ts; }) : [];
 
-        if (!history || history.length === 0) {
+        if (history.length === 0) {
           readout.textContent = "该节点离线或尚未收到 5 分钟三网采样数据";
           setChartEmpty(wrap, nid === "lightlayer"
             ? "暂无历史点位，请点击右上角「全部测活」刷新。"
@@ -1648,7 +1709,7 @@
         const allVals = [];
         history.forEach(function (p) {
           activeIsps.forEach(function (k) {
-            if (p && p[k] && typeof p[k].avg_ms === "number") allVals.push(p[k].avg_ms);
+            if (p[k] && isValidMs(p[k].avg_ms)) allVals.push(p[k].avg_ms);
           });
         });
 
@@ -1663,18 +1724,16 @@
         const plotW = W - pad.left - pad.right;
         const plotH = H - pad.top - pad.bottom;
 
+        const minTs = history[0].ts;
+        const maxTs = history[history.length - 1].ts;
+        const spanTs = Math.max(60, maxTs - minTs);
         const minRaw = Math.min.apply(null, allVals);
         const maxRaw = Math.max.apply(null, allVals);
         const yMin = Math.max(0, Math.floor((minRaw - 12) / 20) * 20);
         const yMax = Math.max(yMin + 40, Math.ceil((maxRaw + 12) / 20) * 20);
 
-        const xAt = function (idx) {
-          if (history.length === 1) return pad.left + plotW / 2;
-          return pad.left + (idx / (history.length - 1)) * plotW;
-        };
-        const yAt = function (val) {
-          return pad.top + plotH - ((val - yMin) / (yMax - yMin)) * plotH;
-        };
+        const xAtTs = function (ts) { return maxTs === minTs ? pad.left + plotW / 2 : pad.left + ((ts - minTs) / spanTs) * plotW; };
+        const yAt = function (val) { return pad.top + plotH - ((val - yMin) / (yMax - yMin)) * plotH; };
 
         const ns = "http://www.w3.org/2000/svg";
         const svg = document.createElementNS(ns, "svg");
@@ -1699,43 +1758,26 @@
           svg.appendChild(lbl);
         }
 
-        const tickCount = Math.min(history.length, 5);
-        for (let i = 0; i < tickCount; i++) {
-          const idx = tickCount === 1 ? 0 : Math.round((i * (history.length - 1)) / (tickCount - 1));
+        const xTicks = maxTs === minTs ? 1 : 5;
+        for (let i = 0; i < xTicks; i++) {
+          const t = xTicks === 1 ? minTs : Math.round(minTs + (spanTs * i) / (xTicks - 1));
           const lbl = document.createElementNS(ns, "text");
-          lbl.setAttribute("x", xAt(idx)); lbl.setAttribute("y", H - 6);
+          lbl.setAttribute("x", xAtTs(t)); lbl.setAttribute("y", H - 6);
           lbl.setAttribute("text-anchor", "middle"); lbl.setAttribute("font-size", "11");
           lbl.setAttribute("fill", colors.text);
-          lbl.textContent = fmtHM(history[idx].ts);
+          lbl.textContent = fmtHM(t);
           svg.appendChild(lbl);
         }
 
         activeIsps.forEach(function (k) {
           const pts = [];
-          history.forEach(function (p, idx) {
-            if (p && p[k] && typeof p[k].avg_ms === "number") {
-              pts.push([xAt(idx), yAt(p[k].avg_ms)]);
+          history.forEach(function (p) {
+            if (p[k] && isValidMs(p[k].avg_ms)) {
+              pts.push({ ts: p.ts, ms: p[k].avg_ms, loss: isValidMs(p[k].loss_pct) ? p[k].loss_pct : 0 });
             }
           });
-          if (pts.length >= 2) {
-            const poly = document.createElementNS(ns, "polyline");
-            poly.setAttribute("fill", "none");
-            poly.setAttribute("stroke", colors[k]);
-            poly.setAttribute("stroke-width", "2.2");
-            poly.setAttribute("stroke-linejoin", "round");
-            poly.setAttribute("stroke-linecap", "round");
-            if (style.dash) poly.setAttribute("stroke-dasharray", style.dash);
-            poly.setAttribute("points", pts.map(function (pt) { return pt[0].toFixed(1) + "," + pt[1].toFixed(1); }).join(" "));
-            svg.appendChild(poly);
-          }
-          if (pts.length <= 36) {
-            const small = pts.length > 18;
-            pts.forEach(function (pt) {
-              drawPointMarker(ns, svg, pt[0], pt[1], colors[k], colors.surface, style, small);
-            });
-          } else if (pts.length > 0) {
-            const lastPt = pts[pts.length - 1];
-            drawPointMarker(ns, svg, lastPt[0], lastPt[1], colors[k], colors.surface, style, true);
+          if (pts.length > 0) {
+            drawGapAwareSeries(ns, svg, pts, xAtTs, yAt, colors[k], colors.surface, style, "2.2");
           }
         });
 
@@ -1745,39 +1787,44 @@
         cursorLine.setAttribute("stroke-width", "1"); cursorLine.style.display = "none";
         svg.appendChild(cursorLine);
 
-        function showIdx(idx) {
-          const p = history[idx];
+        function showSample(p) {
           if (!p) return;
-          const x = xAt(idx);
+          const x = xAtTs(p.ts);
           cursorLine.setAttribute("x1", x); cursorLine.setAttribute("x2", x);
           cursorLine.style.display = "";
-          const f = function (m) { return (m && typeof m.avg_ms === "number") ? (m.avg_ms + "ms" + (m.loss_pct > 0 ? "(" + m.loss_pct + "%丢)" : "")) : "超时"; };
+          const f = function (m) { return (m && isValidMs(m.avg_ms)) ? (m.avg_ms + "ms" + (m.loss_pct > 0 ? "(" + m.loss_pct + "%丢)" : "")) : "超时"; };
           readout.textContent = "采样时间 " + fmtHM(p.ts) + " · " + activeIsps.map(function (k) {
             return ISP_SHORT[k] + " " + f(p[k]);
           }).join(" · ") + "（共 " + history.length + " 点）";
         }
-        showIdx(history.length - 1);
+        showSample(history[history.length - 1]);
 
         const overlay = document.createElementNS(ns, "rect");
         overlay.setAttribute("x", pad.left); overlay.setAttribute("y", pad.top);
         overlay.setAttribute("width", plotW); overlay.setAttribute("height", plotH);
         overlay.setAttribute("fill", "transparent"); overlay.style.cursor = "crosshair";
         function handleMove(clientX) {
-          const rect = svg.getBoundingClientRect();
-          if (!rect.width) return;
-          const relX = ((clientX - rect.left) / rect.width) * W;
-          const ratio = Math.max(0, Math.min(1, (relX - pad.left) / plotW));
-          const idx = history.length === 1 ? 0 : Math.round(ratio * (history.length - 1));
-          showIdx(idx);
+          const vx = svgClientXToViewBoxX(svg, clientX, W);
+          if (vx === null) return;
+          const ratio = Math.max(0, Math.min(1, (vx - pad.left) / plotW));
+          const targetTs = minTs + ratio * spanTs;
+          let best = history[0];
+          let bestDiff = Math.abs(history[0].ts - targetTs);
+          for (let i = 1; i < history.length; i++) {
+            const d = Math.abs(history[i].ts - targetTs);
+            if (d < bestDiff) { bestDiff = d; best = history[i]; }
+          }
+          showSample(best);
         }
-        overlay.addEventListener("mousemove", function (e) { handleMove(e.clientX); });
+        overlay.addEventListener("pointermove", function (e) { handleMove(e.clientX); });
+        overlay.addEventListener("pointerdown", function (e) { handleMove(e.clientX); });
         overlay.addEventListener("click", function (e) { handleMove(e.clientX); });
-        overlay.addEventListener("touchstart", function (e) { if (e.touches[0]) handleMove(e.touches[0].clientX); }, { passive: true });
         svg.appendChild(overlay);
         wrap.appendChild(svg);
       }
 
-      async function probeServerSide() {
+      async function probeServerSide(gen, parentSignal) {
+        if (gen !== sessionGen) return;
         const mainEl = document.getElementById("trafficMain");
         const subEl = document.getElementById("trafficSub");
         const barEl = document.getElementById("trafficBar");
@@ -1814,11 +1861,19 @@
 
         try {
           const ctrl = new AbortController();
+          const onAbort = function () { ctrl.abort(); };
+          if (parentSignal) {
+            if (parentSignal.aborted) ctrl.abort();
+            else parentSignal.addEventListener("abort", onAbort, { once: true });
+          }
           const timer = setTimeout(function () { ctrl.abort(); }, 8000);
           const resp = await fetch(currentVault.serverProbeUrl, { cache: "no-store", signal: ctrl.signal });
           clearTimeout(timer);
+          if (parentSignal) parentSignal.removeEventListener("abort", onAbort);
+          if (gen !== sessionGen) return;
           if (!resp.ok) throw new Error("HTTP " + resp.status);
           const data = await resp.json();
+          if (gen !== sessionGen) return;
           latestProbeData = data;
 
           // Lightlayer card
@@ -1896,6 +1951,7 @@
           renderIspSection(data);
           tsBadge.textContent = "最近探测 " + new Date().toTimeString().slice(0, 8);
         } catch (err) {
+          if (gen !== sessionGen) return;
           mainEl.textContent = "无法连接 Lightlayer 汇聚探针（不影响复制订阅）";
           subEl.textContent = "可查看下方「本机直连 (1-RTT)」测速结果判断连通性";
           hostStrip.textContent = "主机健康：汇聚探针请求失败";
@@ -1910,12 +1966,16 @@
 
       async function runAllProbes() {
         if (!currentVault) return;
+        const gen = sessionGen;
+        if (activeProbeAbort) activeProbeAbort.abort();
+        activeProbeAbort = new AbortController();
+        const sig = activeProbeAbort.signal;
         probeAllBtn.disabled = true;
         countdownSec = AUTO_SEC;
         const nodes = currentVault.nodes || [];
         nodes.forEach(function (n) { probeState[n.id] = {}; });
-        await Promise.all([probeServerSide(), Promise.all(nodes.map(probeLocalNode))]);
-        probeAllBtn.disabled = false;
+        await Promise.all([probeServerSide(gen, sig), Promise.all(nodes.map(function (n) { return probeLocalNode(n, gen, sig); }))]);
+        if (gen === sessionGen) probeAllBtn.disabled = false;
       }
 
       function startAutoRefresh() {
@@ -2129,23 +2189,36 @@
       }
 
       function lockPortal() {
+        sessionGen += 1;
+        if (activeProbeAbort) { activeProbeAbort.abort(); activeProbeAbort = null; }
         stopAutoRefresh();
         currentVault = null;
         latestProbeData = null;
+        Object.keys(probeState).forEach(function (k) { delete probeState[k]; });
         activeIspNode = "compare";
-        ISP_KEYS.forEach(function (k) { visibleIsps[k] = true; });
+        ISP_KEYS.forEach(function (k) {
+          visibleIsps[k] = true;
+          const v = document.getElementById("ispVal-" + k);
+          const s = document.getElementById("ispSub-" + k);
+          if (v) v.textContent = "--";
+          if (s) s.textContent = "--";
+        });
         if (onlyOnlineCb) onlyOnlineCb.checked = true;
         document.querySelectorAll(".node-tab").forEach(function (b) {
           b.setAttribute("aria-selected", b.getAttribute("data-node") === "compare" ? "true" : "false");
         });
         safeRemove("session", SESSION_KEY);
-        document.getElementById("subList").textContent = "";
-        document.getElementById("syncGrid").textContent = "";
-        document.getElementById("compareBody").textContent = "";
-        document.getElementById("compareLegend").textContent = "";
-        document.getElementById("chartWrap").textContent = "";
+        ["subList", "syncGrid", "compareBody", "compareLegend", "chartWrap", "hostStrip", "psHostStrip",
+         "metaUser", "metaUpdated", "trafficMain", "trafficSub", "psTrafficMain", "psTrafficSub",
+         "probeTimestamp", "ispLastSeen", "chartReadout"].forEach(function (id) {
+          const el = document.getElementById(id);
+          if (el) el.textContent = "";
+        });
+        const tBar = document.getElementById("trafficBar"); if (tBar) tBar.style.width = "0%";
+        const pBar = document.getElementById("psTrafficBar"); if (pBar) pBar.style.width = "0%";
         const hiddenNote = document.getElementById("hiddenOfflineNote");
         if (hiddenNote) { hiddenNote.classList.add("hidden"); hiddenNote.textContent = ""; }
+        probeAllBtn.disabled = false;
         passwordInput.value = "";
         dashView.classList.add("hidden");
         loginView.classList.remove("hidden");
@@ -2156,6 +2229,7 @@
       probeAllBtn.addEventListener("click", runAllProbes);
 
       async function doUnlock() {
+        if (isUnlocking) return;
         loginError.classList.add("hidden");
         const u = usernameInput.value.trim();
         const p = passwordInput.value;
@@ -2165,14 +2239,19 @@
           return;
         }
 
+        isUnlocking = true;
+        const myGen = ++sessionGen;
         unlockBtn.disabled = true;
         unlockBtn.textContent = "正在本地解密…";
         try {
           const vault = await decryptVault(u, p);
+          if (myGen !== sessionGen) return;
+          passwordInput.value = "";
           if (rememberSession.checked) safeSet("session", SESSION_KEY, JSON.stringify({ u: u, p: p }));
           else safeRemove("session", SESSION_KEY);
           renderDashboard(vault, u);
         } catch (err) {
+          if (myGen !== sessionGen) return;
           if (err && err.message && (err.message.includes("Web Crypto") || err.message.includes("加密数据块"))) {
             loginError.textContent = err.message + "（右侧预览沙箱若受限，可推送到 HTTPS 线上地址后解锁）";
           } else {
@@ -2180,6 +2259,7 @@
           }
           loginError.classList.remove("hidden");
         } finally {
+          isUnlocking = false;
           unlockBtn.disabled = false;
           unlockBtn.textContent = "解锁控制台";
         }
@@ -2196,14 +2276,16 @@
       (async function tryRestore() {
         const raw = safeGet("session", SESSION_KEY);
         if (!raw) return;
+        const myGen = ++sessionGen;
         try {
           const saved = JSON.parse(raw);
           if (saved && saved.u && saved.p) {
             const vault = await decryptVault(saved.u, saved.p);
+            if (myGen !== sessionGen) return;
             renderDashboard(vault, saved.u);
           }
         } catch (e) {
-          safeRemove("session", SESSION_KEY);
+          if (myGen === sessionGen) safeRemove("session", SESSION_KEY);
         }
       })();
     })();

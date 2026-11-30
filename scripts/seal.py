@@ -22,19 +22,24 @@ def b64(data: bytes) -> str:
     return base64.b64encode(data).decode("ascii")
 
 
+def _extract_url_tokens(val: str, tokens: list[str]) -> None:
+    if not val:
+        return
+    tokens.append(val)
+    tokens.extend(re.findall(r"\b(?:\d{1,3}\.){3}\d{1,3}\b", val))
+    tokens.extend(re.findall(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", val))
+    for seg in val.split("/"):
+        seg_clean = seg.split("?")[0]
+        if len(seg_clean) >= 12 and not seg_clean.startswith("http") and ":" not in seg_clean and "." not in seg_clean:
+            tokens.append(seg_clean)
+
+
 def collect_sensitive_tokens(vault: dict) -> list[str]:
     tokens = []
+    _extract_url_tokens(vault.get("serverProbeUrl") or "", tokens)
     for node in vault.get("nodes", []):
-        for key in ("subUrl", "vlessUri", "statsUrl"):
-            val = node.get(key) or ""
-            if val:
-                tokens.append(val)
-                # Extract IPv4s and long hex/alphanumeric path tokens
-                tokens.extend(re.findall(r"\b(?:\d{1,3}\.){3}\d{1,3}\b", val))
-                tokens.extend(re.findall(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", val))
-                for seg in val.split("/"):
-                    if len(seg) >= 12 and not seg.startswith("http") and ":" not in seg and "." not in seg:
-                        tokens.append(seg)
+        for key in ("subUrl", "vlessUri", "statsUrl", "pongUrl", "probeUrl", "pingMeUrl"):
+            _extract_url_tokens(node.get(key) or "", tokens)
     return sorted(set(t for t in tokens if len(t) >= 8))
 
 
@@ -93,7 +98,7 @@ def main():
     sensitive = collect_sensitive_tokens(vault)
     leaked = [tok for tok in sensitive if tok in rendered]
     if leaked:
-        print(f"[error] LEAK AUDIT FAILED! Found sensitive tokens in output: {leaked[:3]}", file=sys.stderr)
+        print(f"[error] LEAK AUDIT FAILED! Detected {len(leaked)} sensitive token(s) in output (redacted for safety).", file=sys.stderr)
         sys.exit(2)
 
     out_path.write_text(rendered, encoding="utf-8")
