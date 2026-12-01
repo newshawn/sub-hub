@@ -535,7 +535,7 @@
     .link-btn:hover { text-decoration: underline; }
 
     /* Traffic grid */
-    .traffic-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .traffic-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
     .traffic-panel { padding: 16px 18px; }
     .traffic-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
     .traffic-head h3 { margin: 0; font-size: 14.5px; font-weight: 700; }
@@ -743,6 +743,9 @@
               <button type="button" class="node-tab" role="tab" data-node="akko" aria-selected="false">
                 <span class="dot" id="tabdot-akko"></span>🇩🇪 Akkocloud
               </button>
+              <button type="button" class="node-tab" role="tab" data-node="cloudlead" aria-selected="false">
+                <span class="dot" id="tabdot-cloudlead"></span>🇬🇧 CloudLead-UK
+              </button>
             </div>
             <span id="ispLastSeen" class="badge">等待探针返回…</span>
           </div>
@@ -810,12 +813,12 @@
         </div>
       </section>
 
-      <!-- Dual-Host Traffic & Health -->
+      <!-- Multi-Host Traffic & Health -->
       <section aria-labelledby="sec-traffic">
         <div class="sec-head">
           <h2 id="sec-traffic">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-            双机实时流量与主机状态
+            多机实时流量与主机状态
           </h2>
           <span id="probeTimestamp" class="badge">等待探测</span>
         </div>
@@ -857,6 +860,25 @@
               <span>主机健康：等待探针返回…</span>
             </div>
           </div>
+
+          <div class="panel traffic-panel">
+            <div class="traffic-head">
+              <h3>🇬🇧 CloudLead-UK</h3>
+              <span class="badge">英国 ISP 家宽 · 300 GB</span>
+            </div>
+            <div class="traffic-top">
+              <div>
+                <div id="clTrafficMain" class="traffic-numbers">正在等待探测结果…</div>
+                <div id="clTrafficSub" class="traffic-sub">100 Mbps 纯净英国 ISP 家宽 · 到期日 2027-01-01</div>
+              </div>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div id="clTrafficBar" class="progress-fill"></div>
+            </div>
+            <div id="clHostStrip" class="host-strip">
+              <span>主机健康：等待探针返回…</span>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -895,13 +917,14 @@
       const SESSION_KEY = "sub_hub_session_v1";
       const THEME_KEY = "sub_hub_theme_v1";
       const AUTO_SEC = 300;
-      const NODE_IDS = ["lightlayer", "panstar", "akko"];
-      const NODE_LABELS = { lightlayer: "🇺🇸 Lightlayer-LA", panstar: "🇩🇪 PanstarCloud", akko: "🇩🇪 Akkocloud" };
-      const NODE_SHORT = { lightlayer: "Lightlayer", panstar: "Panstar", akko: "Akkocloud" };
+      const NODE_IDS = ["lightlayer", "panstar", "akko", "cloudlead"];
+      const NODE_LABELS = { lightlayer: "🇺🇸 Lightlayer-LA", panstar: "🇩🇪 PanstarCloud", akko: "🇩🇪 Akkocloud", cloudlead: "🇬🇧 CloudLead-UK" };
+      const NODE_SHORT = { lightlayer: "Lightlayer", panstar: "Panstar", akko: "Akkocloud", cloudlead: "CloudLead" };
       const NODE_STYLES = {
         lightlayer: { dash: "", shape: "solid-circle", desc: "实线 · 实心点" },
         panstar: { dash: "5 3", shape: "hollow-circle", desc: "虚线 · 空心点" },
-        akko: { dash: "8 3 2 3", shape: "hollow-diamond", desc: "点划线 · 空心菱" }
+        akko: { dash: "8 3 2 3", shape: "hollow-diamond", desc: "点划线 · 空心菱" },
+        cloudlead: { dash: "2 3", shape: "hollow-square", desc: "短点线 · 空心方" }
       };
       const ISP_KEYS = ["ct", "cu", "cm"];
       const ISP_SHORT = { ct: "电信", cu: "联通", cm: "移动" };
@@ -1251,6 +1274,14 @@
           d.setAttribute("stroke", strokeColor);
           d.setAttribute("stroke-width", "1.8");
           s.appendChild(d);
+        } else if (style.shape === "hollow-square") {
+          const r = document.createElementNS(ns, "rect");
+          r.setAttribute("x", "10.8"); r.setAttribute("y", "2.8");
+          r.setAttribute("width", "6.4"); r.setAttribute("height", "6.4");
+          r.setAttribute("fill", fillSurface);
+          r.setAttribute("stroke", strokeColor);
+          r.setAttribute("stroke-width", "1.8");
+          s.appendChild(r);
         } else {
           const c = document.createElementNS(ns, "circle");
           c.setAttribute("cx", "14"); c.setAttribute("cy", "6"); c.setAttribute("r", "3.6");
@@ -1276,6 +1307,17 @@
           d.setAttribute("stroke", color);
           d.setAttribute("stroke-width", "1.8");
           svg.appendChild(d);
+        } else if (style.shape === "hollow-square") {
+          const r = small ? 2.6 : 3.4;
+          const sq = document.createElementNS(ns, "rect");
+          sq.setAttribute("x", (x - r).toFixed(1));
+          sq.setAttribute("y", (y - r).toFixed(1));
+          sq.setAttribute("width", (r * 2).toFixed(1));
+          sq.setAttribute("height", (r * 2).toFixed(1));
+          sq.setAttribute("fill", surface);
+          sq.setAttribute("stroke", color);
+          sq.setAttribute("stroke-width", "1.8");
+          svg.appendChild(sq);
         } else {
           const c = document.createElementNS(ns, "circle");
           c.setAttribute("cx", x.toFixed(1));
@@ -1946,6 +1988,10 @@
         const psSubEl = document.getElementById("psTrafficSub");
         const psBarEl = document.getElementById("psTrafficBar");
         const psHostStrip = document.getElementById("psHostStrip");
+        const clMainEl = document.getElementById("clTrafficMain");
+        const clSubEl = document.getElementById("clTrafficSub");
+        const clBarEl = document.getElementById("clTrafficBar");
+        const clHostStrip = document.getElementById("clHostStrip");
         const tsBadge = document.getElementById("probeTimestamp");
         const nodes = (currentVault && currentVault.nodes) || [];
 
@@ -1958,6 +2004,12 @@
           psSubEl.textContent = "通过 Lightlayer 只读代理采集 3x-ui 状态";
           psBarEl.style.width = "1%";
           psHostStrip.textContent = "主机健康：线上地址自动显示 Xray / CPU / 内存 / 运行时长";
+          if (clMainEl) {
+            clMainEl.textContent = "本地预览模式（推送线上后自动拉取 300 GB 用量）";
+            clSubEl.textContent = "100 Mbps 纯净英国 ISP 家宽 · 到期日 2027-01-01";
+            clBarEl.style.width = "1%";
+            clHostStrip.textContent = "主机健康：线上地址自动显示 Xray / 内存 / 负载 / 运行时长";
+          }
           tsBadge.textContent = "本地预览";
           renderIspSection(null);
           nodes.forEach(function (n) {
@@ -1971,6 +2023,7 @@
         nodes.forEach(function (n) { setBadge(document.getElementById("ispcard-" + n.id), "拉取中…", ""); });
         mainEl.textContent = "正在拉取 Lightlayer 实时流量与探针…";
         psMainEl.textContent = "正在拉取 PanstarCloud 只读流量与状态…";
+        if (clMainEl) clMainEl.textContent = "正在拉取 CloudLead-UK 实时流量与状态…";
 
         try {
           const ctrl = new AbortController();
@@ -2050,6 +2103,43 @@
             psHostStrip.textContent = "主机健康：3x-ui 只读接口暂不可达";
           }
 
+          // CloudLead-UK read-only card
+          if (clMainEl) {
+            const cl = data.cloudlead || {};
+            const clTr = cl.traffic;
+            if (clTr && clTr.quota_bytes > 0) {
+              const clUp = Number(clTr.upload_bytes || 0);
+              const clDn = Number(clTr.download_bytes || 0);
+              const clUsed = clUp + clDn;
+              const clQuota = Number(clTr.quota_bytes);
+              const clPct = Math.min(100, Math.max(0.5, (clUsed / clQuota) * 100));
+              clMainEl.textContent = "已用 " + formatBytes(clUsed) + " / " + formatBytes(clQuota) + "（" + clPct.toFixed(2) + "%）";
+              clSubEl.textContent = "上传 " + formatBytes(clUp) + " · 下载 " + formatBytes(clDn) + " · 到期日 2027-01-01";
+              clBarEl.style.width = clPct.toFixed(2) + "%";
+            } else {
+              clMainEl.textContent = "暂未获取到 CloudLead-UK 流量配额";
+              clBarEl.style.width = "0%";
+            }
+
+            const clH = cl.host;
+            clHostStrip.textContent = "";
+            if (clH) {
+              [
+                { text: clH.xray_active ? "Xray 运行中" : "Xray 异常", cls: clH.xray_active ? "badge-ok" : "badge-danger" },
+                { text: "内存 " + (clH.mem_used_pct != null ? clH.mem_used_pct + "%" : "-"), cls: "" },
+                { text: "负载 " + (clH.load_1m != null ? clH.load_1m : "-"), cls: "" },
+                { text: "运行 " + (clH.uptime_hours != null ? clH.uptime_hours + "h" : "-"), cls: "" }
+              ].forEach(function (it) {
+                const sp = document.createElement("span");
+                sp.className = "badge " + it.cls;
+                sp.textContent = it.text;
+                clHostStrip.appendChild(sp);
+              });
+            } else {
+              clHostStrip.textContent = "主机健康：只读状态接口暂不可达";
+            }
+          }
+
           const tcp = data.tcp_probes || {};
           nodes.forEach(function (n) {
             const r = tcp[n.id];
@@ -2072,6 +2162,10 @@
           mainEl.textContent = "无法连接 Lightlayer 汇聚探针（不影响复制订阅）";
           subEl.textContent = "可查看下方「本机直连 (1-RTT)」测速结果判断连通性";
           hostStrip.textContent = "主机健康：汇聚探针请求失败";
+          if (clMainEl) {
+            clMainEl.textContent = "汇聚探针超时（不影响复制订阅）";
+            clHostStrip.textContent = "主机健康：汇聚探针请求失败";
+          }
           tsBadge.textContent = "探针超时";
           nodes.forEach(function (n) {
             setBadge(document.getElementById("ispcard-" + n.id), "汇聚探针超时", "badge-warn");
