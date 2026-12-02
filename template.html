@@ -228,6 +228,7 @@
       color: var(--text);
       font-size: 13px;
       font-weight: 600;
+      text-decoration: none;
       cursor: pointer;
       white-space: nowrap;
       transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
@@ -330,6 +331,7 @@
       color: var(--text-secondary);
       font-size: 13px;
       font-weight: 600;
+      text-decoration: none;
       cursor: pointer;
       transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
     }
@@ -550,6 +552,10 @@
     .sub-list { display: flex; flex-direction: column; }
     .sub-item { padding: 16px 18px; border-bottom: 1px solid var(--border); }
     .sub-item:last-child { border-bottom: none; }
+    .sub-item-featured {
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+    }
     .sub-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
     .sub-name-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .sub-name { font-size: 15.5px; font-weight: 700; margin: 0; }
@@ -746,6 +752,9 @@
               <button type="button" class="node-tab" role="tab" data-node="cloudlead" aria-selected="false">
                 <span class="dot" id="tabdot-cloudlead"></span>🇬🇧 CloudLead-UK
               </button>
+              <button type="button" class="node-tab" role="tab" data-node="cloudlead2" aria-selected="false">
+                <span class="dot" id="tabdot-cloudlead2"></span>🇬🇧 CloudLead-UK2
+              </button>
             </div>
             <span id="ispLastSeen" class="badge">等待探针返回…</span>
           </div>
@@ -879,6 +888,25 @@
               <span>主机健康：等待探针返回…</span>
             </div>
           </div>
+
+          <div class="panel traffic-panel">
+            <div class="traffic-head">
+              <h3>🇬🇧 CloudLead-UK2</h3>
+              <span class="badge badge-accent">英国 ISP 家宽 · 1500 GB</span>
+            </div>
+            <div class="traffic-top">
+              <div>
+                <div id="cl2TrafficMain" class="traffic-numbers">正在等待探测结果…</div>
+                <div id="cl2TrafficSub" class="traffic-sub">纯净英国 ISP 家宽 · 到期日 2027-01-02（自动续费）</div>
+              </div>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div id="cl2TrafficBar" class="progress-fill"></div>
+            </div>
+            <div id="cl2HostStrip" class="host-strip">
+              <span>主机健康：等待探针返回…</span>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -917,14 +945,15 @@
       const SESSION_KEY = "sub_hub_session_v1";
       const THEME_KEY = "sub_hub_theme_v1";
       const AUTO_SEC = 300;
-      const NODE_IDS = ["lightlayer", "panstar", "akko", "cloudlead"];
-      const NODE_LABELS = { lightlayer: "🇺🇸 Lightlayer-LA", panstar: "🇩🇪 PanstarCloud", akko: "🇩🇪 Akkocloud", cloudlead: "🇬🇧 CloudLead-UK" };
-      const NODE_SHORT = { lightlayer: "Lightlayer", panstar: "Panstar", akko: "Akkocloud", cloudlead: "CloudLead" };
+      const NODE_IDS = ["lightlayer", "panstar", "akko", "cloudlead", "cloudlead2"];
+      const NODE_LABELS = { lightlayer: "🇺🇸 Lightlayer-LA", panstar: "🇩🇪 PanstarCloud", akko: "🇩🇪 Akkocloud", cloudlead: "🇬🇧 CloudLead-UK", cloudlead2: "🇬🇧 CloudLead-UK2" };
+      const NODE_SHORT = { lightlayer: "Lightlayer", panstar: "Panstar", akko: "Akkocloud", cloudlead: "CloudLead-1", cloudlead2: "CloudLead-2" };
       const NODE_STYLES = {
         lightlayer: { dash: "", shape: "solid-circle", desc: "实线 · 实心点" },
         panstar: { dash: "5 3", shape: "hollow-circle", desc: "虚线 · 空心点" },
         akko: { dash: "8 3 2 3", shape: "hollow-diamond", desc: "点划线 · 空心菱" },
-        cloudlead: { dash: "2 3", shape: "hollow-square", desc: "短点线 · 空心方" }
+        cloudlead: { dash: "2 3", shape: "hollow-square", desc: "短点线 · 空心方" },
+        cloudlead2: { dash: "3 2 1 2", shape: "hollow-triangle", desc: "长短点线 · 空心三角" }
       };
       const ISP_KEYS = ["ct", "cu", "cm"];
       const ISP_SHORT = { ct: "电信", cu: "联通", cm: "移动" };
@@ -1282,6 +1311,13 @@
           r.setAttribute("stroke", strokeColor);
           r.setAttribute("stroke-width", "1.8");
           s.appendChild(r);
+        } else if (style.shape === "hollow-triangle") {
+          const t = document.createElementNS(ns, "polygon");
+          t.setAttribute("points", "14,2 18,9.6 10,9.6");
+          t.setAttribute("fill", fillSurface);
+          t.setAttribute("stroke", strokeColor);
+          t.setAttribute("stroke-width", "1.8");
+          s.appendChild(t);
         } else {
           const c = document.createElementNS(ns, "circle");
           c.setAttribute("cx", "14"); c.setAttribute("cy", "6"); c.setAttribute("r", "3.6");
@@ -1318,6 +1354,18 @@
           sq.setAttribute("stroke", color);
           sq.setAttribute("stroke-width", "1.8");
           svg.appendChild(sq);
+        } else if (style.shape === "hollow-triangle") {
+          const r = small ? 3.2 : 4.2;
+          const tri = document.createElementNS(ns, "polygon");
+          tri.setAttribute("points", [
+            x.toFixed(1) + "," + (y - r).toFixed(1),
+            (x + r).toFixed(1) + "," + (y + r * 0.85).toFixed(1),
+            (x - r).toFixed(1) + "," + (y + r * 0.85).toFixed(1)
+          ].join(" "));
+          tri.setAttribute("fill", surface);
+          tri.setAttribute("stroke", color);
+          tri.setAttribute("stroke-width", "1.8");
+          svg.appendChild(tri);
         } else {
           const c = document.createElementNS(ns, "circle");
           c.setAttribute("cx", x.toFixed(1));
@@ -1992,6 +2040,10 @@
         const clSubEl = document.getElementById("clTrafficSub");
         const clBarEl = document.getElementById("clTrafficBar");
         const clHostStrip = document.getElementById("clHostStrip");
+        const cl2MainEl = document.getElementById("cl2TrafficMain");
+        const cl2SubEl = document.getElementById("cl2TrafficSub");
+        const cl2BarEl = document.getElementById("cl2TrafficBar");
+        const cl2HostStrip = document.getElementById("cl2HostStrip");
         const tsBadge = document.getElementById("probeTimestamp");
         const nodes = (currentVault && currentVault.nodes) || [];
 
@@ -2010,6 +2062,12 @@
             clBarEl.style.width = "1%";
             clHostStrip.textContent = "主机健康：线上地址自动显示 Xray / 内存 / 负载 / 运行时长";
           }
+          if (cl2MainEl) {
+            cl2MainEl.textContent = "本地预览模式（推送线上后自动拉取 1500 GB 用量）";
+            cl2SubEl.textContent = "纯净英国 ISP 家宽 · 到期日 2027-01-02（自动续费）";
+            cl2BarEl.style.width = "1%";
+            cl2HostStrip.textContent = "主机健康：线上地址自动显示 Xray / 内存 / 负载 / 运行时长";
+          }
           tsBadge.textContent = "本地预览";
           renderIspSection(null);
           nodes.forEach(function (n) {
@@ -2024,6 +2082,7 @@
         mainEl.textContent = "正在拉取 Lightlayer 实时流量与探针…";
         psMainEl.textContent = "正在拉取 PanstarCloud 只读流量与状态…";
         if (clMainEl) clMainEl.textContent = "正在拉取 CloudLead-UK 实时流量与状态…";
+        if (cl2MainEl) cl2MainEl.textContent = "正在拉取 CloudLead-UK2 实时流量与状态…";
 
         try {
           const ctrl = new AbortController();
@@ -2140,6 +2199,43 @@
             }
           }
 
+          // CloudLead-UK2 read-only card
+          if (cl2MainEl) {
+            const cl2 = data.cloudlead2 || {};
+            const cl2Tr = cl2.traffic;
+            if (cl2Tr && cl2Tr.quota_bytes > 0) {
+              const cl2Up = Number(cl2Tr.upload_bytes || 0);
+              const cl2Dn = Number(cl2Tr.download_bytes || 0);
+              const cl2Used = cl2Up + cl2Dn;
+              const cl2Quota = Number(cl2Tr.quota_bytes);
+              const cl2Pct = Math.min(100, Math.max(0.5, (cl2Used / cl2Quota) * 100));
+              cl2MainEl.textContent = "已用 " + formatBytes(cl2Used) + " / " + formatBytes(cl2Quota) + "（" + cl2Pct.toFixed(2) + "%）";
+              cl2SubEl.textContent = "上传 " + formatBytes(cl2Up) + " · 下载 " + formatBytes(cl2Dn) + " · 到期日 2027-01-02（自动续费）";
+              cl2BarEl.style.width = cl2Pct.toFixed(2) + "%";
+            } else {
+              cl2MainEl.textContent = "暂未获取到 CloudLead-UK2 流量配额";
+              cl2BarEl.style.width = "0%";
+            }
+
+            const cl2H = cl2.host;
+            cl2HostStrip.textContent = "";
+            if (cl2H) {
+              [
+                { text: cl2H.xray_active ? "Xray 运行中" : "Xray 异常", cls: cl2H.xray_active ? "badge-ok" : "badge-danger" },
+                { text: "内存 " + (cl2H.mem_used_pct != null ? cl2H.mem_used_pct + "%" : "-"), cls: "" },
+                { text: "负载 " + (cl2H.load_1m != null ? cl2H.load_1m : "-"), cls: "" },
+                { text: "运行 " + (cl2H.uptime_hours != null ? cl2H.uptime_hours + "h" : "-"), cls: "" }
+              ].forEach(function (it) {
+                const sp = document.createElement("span");
+                sp.className = "badge " + it.cls;
+                sp.textContent = it.text;
+                cl2HostStrip.appendChild(sp);
+              });
+            } else {
+              cl2HostStrip.textContent = "主机健康：只读状态接口暂不可达";
+            }
+          }
+
           const tcp = data.tcp_probes || {};
           nodes.forEach(function (n) {
             const r = tcp[n.id];
@@ -2165,6 +2261,10 @@
           if (clMainEl) {
             clMainEl.textContent = "汇聚探针超时（不影响复制订阅）";
             clHostStrip.textContent = "主机健康：汇聚探针请求失败";
+          }
+          if (cl2MainEl) {
+            cl2MainEl.textContent = "汇聚探针超时（不影响复制订阅）";
+            cl2HostStrip.textContent = "主机健康：汇聚探针请求失败";
           }
           tsBadge.textContent = "探针超时";
           nodes.forEach(function (n) {
@@ -2245,7 +2345,7 @@
         svg.setAttribute("role", "img");
         svg.setAttribute("aria-label", "订阅二维码");
         const bg = document.createElementNS(ns, "rect");
-        bg.setAttribute("x", "0"); bg.setAttribute("y", "0"); bg.setAttribute("width", "37"); bg.setAttribute("height", "37"); bg.setAttribute("fill", "#ffffff");
+        bg.setAttribute("x", "0"); bg.setAttribute("y", "0"); bg.setAttribute("width", "100%"); bg.setAttribute("height", "100%"); bg.setAttribute("fill", "#ffffff");
         const path = document.createElementNS(ns, "path");
         path.setAttribute("style", "stroke:#000000"); path.setAttribute("transform", qr.transform || "translate(2,2.5)"); path.setAttribute("d", qr.d);
         svg.appendChild(bg); svg.appendChild(path);
@@ -2259,6 +2359,86 @@
 
         const subList = document.getElementById("subList");
         subList.textContent = "";
+
+        if (vault.aggregateSub && vault.aggregateSub.subUrl) {
+          const agg = vault.aggregateSub;
+          const item = document.createElement("div");
+          item.className = "sub-item sub-item-featured";
+
+          const head = document.createElement("div");
+          head.className = "sub-head";
+          const nameRow = document.createElement("div");
+          nameRow.className = "sub-name-row";
+          const h3 = document.createElement("h3");
+          h3.className = "sub-name";
+          h3.textContent = agg.name || "⭐ DE&US 聚合订阅";
+          nameRow.appendChild(h3);
+          (agg.tags || []).forEach(function (tag, idx) {
+            const sp = document.createElement("span");
+            sp.className = idx === 0 ? "badge badge-accent" : "badge";
+            sp.textContent = tag;
+            nameRow.appendChild(sp);
+          });
+          head.appendChild(nameRow);
+
+          const metaBadge = document.createElement("span");
+          metaBadge.className = "badge badge-ok";
+          metaBadge.textContent = agg.badge || "每小时自动同步流量";
+          head.appendChild(metaBadge);
+          item.appendChild(head);
+
+          const desc = document.createElement("p");
+          desc.className = "sub-desc";
+          desc.textContent = agg.desc || "";
+          item.appendChild(desc);
+
+          const urlBar = document.createElement("div");
+          urlBar.className = "url-bar";
+          const urlCode = document.createElement("div");
+          urlCode.className = "url-code";
+          urlCode.textContent = agg.subUrl;
+          urlBar.appendChild(urlCode);
+
+          const btnRow = document.createElement("div");
+          btnRow.className = "btn-row";
+          const copyBtn = document.createElement("button");
+          copyBtn.type = "button"; copyBtn.className = "btn btn-primary"; copyBtn.textContent = "一键复制聚合订阅";
+          bindCopyBtn(copyBtn, agg.subUrl);
+          btnRow.appendChild(copyBtn);
+
+          if (/^https:\/\//i.test(agg.subUrl)) {
+            const importLink = document.createElement("a");
+            importLink.className = "btn";
+            importLink.textContent = "导入 FlClash";
+            importLink.href = "flclash://install-config?url=" + encodeURIComponent(agg.subUrl) + "&name=" + encodeURIComponent(agg.profileName || "DE&US");
+            btnRow.appendChild(importLink);
+          }
+
+          let qrDrawer = null;
+          if (agg.qr) {
+            const qrBtn = document.createElement("button");
+            qrBtn.type = "button"; qrBtn.className = "btn"; qrBtn.textContent = "扫码二维码"; qrBtn.setAttribute("aria-expanded", "false");
+            qrDrawer = document.createElement("div");
+            qrDrawer.className = "qr-drawer hidden";
+            const qrBox = document.createElement("div");
+            qrBox.className = "qr-box"; qrBox.appendChild(createQrSvg(agg.qr));
+            const qrCap = document.createElement("div");
+            qrCap.className = "qr-caption"; qrCap.textContent = "使用手机端或桌面端 FlClash 扫描该二维码，直接导入含实时剩余流量与 3 场景极简分流的 DE&US 聚合配置。";
+            qrDrawer.appendChild(qrBox); qrDrawer.appendChild(qrCap);
+            qrBtn.addEventListener("click", function () {
+              const hidden = qrDrawer.classList.toggle("hidden");
+              qrBtn.textContent = hidden ? "扫码二维码" : "收起二维码";
+              qrBtn.setAttribute("aria-expanded", hidden ? "false" : "true");
+            });
+            btnRow.appendChild(qrBtn);
+          }
+
+          urlBar.appendChild(btnRow);
+          item.appendChild(urlBar);
+          if (qrDrawer) item.appendChild(qrDrawer);
+          subList.appendChild(item);
+        }
+
         (vault.nodes || []).forEach(function (node) {
           const item = document.createElement("div");
           item.className = "sub-item";
