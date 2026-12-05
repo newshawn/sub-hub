@@ -603,10 +603,27 @@
     }
     .qr-box { width: 148px; height: 148px; padding: 8px; border-radius: 10px; background: #ffffff; border: 1px solid #e2e0d7; flex-shrink: 0; }
     .qr-box svg { width: 100%; height: 100%; display: block; }
-    .qr-caption { font-size: 13px; color: var(--text-secondary); max-width: 44ch; }
+    .qr-info { display: flex; flex-direction: column; gap: 8px; max-width: 48ch; }
+    .qr-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .qr-tab {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .qr-tab[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+    .qr-caption { font-size: 13px; color: var(--text-secondary); }
 
     /* Sync grid */
-    .sync-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .sync-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
     .sync-card { padding: 16px 18px; }
     .sync-card h3 { margin: 0 0 8px; font-size: 14.5px; font-weight: 650; }
     .sync-card p, .sync-card li { font-size: 13.5px; color: var(--text-secondary); }
@@ -2264,6 +2281,61 @@
         return svg;
       }
 
+      function buildNekoboxScheme(subUrl, name) {
+        return "sn://subscription?url=" + encodeURIComponent(subUrl) + "&name=" + encodeURIComponent(name || "MyVPS");
+      }
+
+      function buildQrDrawer(primaryQr, primaryCap, nekoboxQr, nekoboxCap) {
+        const drawer = document.createElement("div");
+        drawer.className = "qr-drawer hidden";
+        const qrBox = document.createElement("div");
+        qrBox.className = "qr-box";
+        qrBox.appendChild(createQrSvg(primaryQr));
+        const qrInfo = document.createElement("div");
+        qrInfo.className = "qr-info";
+        const qrCap = document.createElement("div");
+        qrCap.className = "qr-caption";
+        qrCap.textContent = primaryCap;
+
+        if (nekoboxQr) {
+          const tabs = document.createElement("div");
+          tabs.className = "qr-tabs";
+          const flBtn = document.createElement("button");
+          flBtn.type = "button";
+          flBtn.className = "qr-tab";
+          flBtn.textContent = "FlClash 订阅码";
+          flBtn.setAttribute("aria-pressed", "true");
+          const nbBtn = document.createElement("button");
+          nbBtn.type = "button";
+          nbBtn.className = "qr-tab";
+          nbBtn.textContent = "NekoBox 专用码";
+          nbBtn.setAttribute("aria-pressed", "false");
+
+          flBtn.addEventListener("click", function () {
+            flBtn.setAttribute("aria-pressed", "true");
+            nbBtn.setAttribute("aria-pressed", "false");
+            qrBox.textContent = "";
+            qrBox.appendChild(createQrSvg(primaryQr));
+            qrCap.textContent = primaryCap;
+          });
+          nbBtn.addEventListener("click", function () {
+            flBtn.setAttribute("aria-pressed", "false");
+            nbBtn.setAttribute("aria-pressed", "true");
+            qrBox.textContent = "";
+            qrBox.appendChild(createQrSvg(nekoboxQr));
+            qrCap.textContent = nekoboxCap;
+          });
+          tabs.appendChild(flBtn);
+          tabs.appendChild(nbBtn);
+          qrInfo.appendChild(tabs);
+        }
+
+        qrInfo.appendChild(qrCap);
+        drawer.appendChild(qrBox);
+        drawer.appendChild(qrInfo);
+        return drawer;
+      }
+
       function renderDashboard(vault, username) {
         currentVault = vault;
         document.getElementById("metaUser").textContent = "账号：" + username;
@@ -2324,19 +2396,32 @@
             importLink.textContent = "导入 FlClash";
             importLink.href = "flclash://install-config?url=" + encodeURIComponent(agg.subUrl) + "&name=" + encodeURIComponent(agg.profileName || "MyVPS");
             btnRow.appendChild(importLink);
+
+            const nbUrl = agg.nekoboxUrl || agg.subUrl;
+            const nbLink = document.createElement("a");
+            nbLink.className = "btn";
+            nbLink.textContent = "导入 NekoBox";
+            nbLink.href = buildNekoboxScheme(nbUrl, agg.profileName || "MyVPS");
+            btnRow.appendChild(nbLink);
+          }
+
+          if (agg.nekoboxUrl) {
+            const copyNbBtn = document.createElement("button");
+            copyNbBtn.type = "button"; copyNbBtn.className = "btn"; copyNbBtn.textContent = "复制 NekoBox";
+            bindCopyBtn(copyNbBtn, agg.nekoboxUrl);
+            btnRow.appendChild(copyNbBtn);
           }
 
           let qrDrawer = null;
           if (agg.qr) {
             const qrBtn = document.createElement("button");
             qrBtn.type = "button"; qrBtn.className = "btn"; qrBtn.textContent = "扫码二维码"; qrBtn.setAttribute("aria-expanded", "false");
-            qrDrawer = document.createElement("div");
-            qrDrawer.className = "qr-drawer hidden";
-            const qrBox = document.createElement("div");
-            qrBox.className = "qr-box"; qrBox.appendChild(createQrSvg(agg.qr));
-            const qrCap = document.createElement("div");
-            qrCap.className = "qr-caption"; qrCap.textContent = "使用手机端或桌面端 FlClash 扫描该二维码，直接导入含实时剩余流量与 3 场景极简分流的 MyVPS 聚合配置。";
-            qrDrawer.appendChild(qrBox); qrDrawer.appendChild(qrCap);
+            qrDrawer = buildQrDrawer(
+              agg.qr,
+              "使用手机端或桌面端 FlClash 扫描该二维码，直接导入纯净节点名、内置跨平台 ZJU 规则与 3 场景极简分流的 MyVPS 聚合配置。",
+              agg.nekoboxQr || null,
+              "使用 Android 端 NekoBox（或系统相机）扫描该二维码，一键唤起导入 6 条轻量线路与实时流量信息（约 2 KB，毫秒级刷新）。"
+            );
             qrBtn.addEventListener("click", function () {
               const hidden = qrDrawer.classList.toggle("hidden");
               qrBtn.textContent = hidden ? "扫码二维码" : "收起二维码";
@@ -2422,6 +2507,21 @@
           bindCopyBtn(copySubBtn, node.subUrl);
           btnRow.appendChild(copySubBtn);
 
+          if (/^https:\/\//i.test(node.subUrl)) {
+            const flLink = document.createElement("a");
+            flLink.className = "btn";
+            flLink.textContent = "导入 FlClash";
+            flLink.href = "flclash://install-config?url=" + encodeURIComponent(node.subUrl) + "&name=" + encodeURIComponent(node.name);
+            btnRow.appendChild(flLink);
+
+            const nbSingleUrl = node.nekoboxUrl || node.subUrl;
+            const nbLink = document.createElement("a");
+            nbLink.className = "btn";
+            nbLink.textContent = "导入 NekoBox";
+            nbLink.href = buildNekoboxScheme(nbSingleUrl, node.name);
+            btnRow.appendChild(nbLink);
+          }
+
           if (node.vlessUri) {
             const copyVlessBtn = document.createElement("button");
             copyVlessBtn.type = "button"; copyVlessBtn.className = "btn"; copyVlessBtn.textContent = "复制 VLESS";
@@ -2429,17 +2529,23 @@
             btnRow.appendChild(copyVlessBtn);
           }
 
+          if (node.hy2Uri) {
+            const copyHy2Btn = document.createElement("button");
+            copyHy2Btn.type = "button"; copyHy2Btn.className = "btn"; copyHy2Btn.textContent = "复制 Hy2";
+            bindCopyBtn(copyHy2Btn, node.hy2Uri);
+            btnRow.appendChild(copyHy2Btn);
+          }
+
           let qrDrawer = null;
           if (node.qr) {
             const qrBtn = document.createElement("button");
             qrBtn.type = "button"; qrBtn.className = "btn"; qrBtn.textContent = "扫码二维码"; qrBtn.setAttribute("aria-expanded", "false");
-            qrDrawer = document.createElement("div");
-            qrDrawer.className = "qr-drawer hidden";
-            const qrBox = document.createElement("div");
-            qrBox.className = "qr-box"; qrBox.appendChild(createQrSvg(node.qr));
-            const qrCap = document.createElement("div");
-            qrCap.className = "qr-caption"; qrCap.textContent = "使用手机端 FlClash / Clash Meta 扫描该二维码，直接导入 " + node.name + " 订阅与流量卡片。";
-            qrDrawer.appendChild(qrBox); qrDrawer.appendChild(qrCap);
+            qrDrawer = buildQrDrawer(
+              node.qr,
+              "使用 FlClash 扫描导入 " + node.name + " 单体增强订阅（自带国内直连、跨平台 ZJU 规则及本机独立流量进度条与到期日）。",
+              node.nekoboxQr || null,
+              "使用 Android 端 NekoBox 扫描一键导入 " + node.name + " 节点分组与独立流量统计。"
+            );
             qrBtn.addEventListener("click", function () {
               const hidden = qrDrawer.classList.toggle("hidden");
               qrBtn.textContent = hidden ? "扫码二维码" : "收起二维码";
@@ -2458,7 +2564,7 @@
         syncGrid.textContent = "";
         const davCard = document.createElement("div");
         davCard.className = "panel sync-card";
-        const davH = document.createElement("h3"); davH.textContent = "坚果云 WebDAV 全量同步（全部 5 卡片）";
+        const davH = document.createElement("h3"); davH.textContent = (vault.webdav && vault.webdav.title) || "坚果云 WebDAV 全量同步（6 张卡片）";
         davCard.appendChild(davH);
         const davBar = document.createElement("div"); davBar.className = "url-bar";
         const davCode = document.createElement("div"); davCode.className = "url-code";
@@ -2484,6 +2590,33 @@
         });
         routeCard.appendChild(routeUl);
         syncGrid.appendChild(routeCard);
+
+        if (vault.nekoboxGuide) {
+          const nbCard = document.createElement("div");
+          nbCard.className = "panel sync-card";
+          const nbH = document.createElement("h3");
+          nbH.textContent = vault.nekoboxGuide.title || "NekoBox for Android 使用与 ZJU 分流";
+          nbCard.appendChild(nbH);
+          if (vault.nekoboxGuide.zjuDirectList) {
+            const zjuBar = document.createElement("div");
+            zjuBar.className = "url-bar";
+            const zjuCode = document.createElement("div");
+            zjuCode.className = "url-code";
+            zjuCode.textContent = vault.nekoboxGuide.zjuDirectList;
+            const zjuBtn = document.createElement("button");
+            zjuBtn.type = "button"; zjuBtn.className = "btn"; zjuBtn.textContent = "复制 ZJU 直连规则";
+            bindCopyBtn(zjuBtn, vault.nekoboxGuide.zjuDirectList);
+            zjuBar.appendChild(zjuCode);
+            zjuBar.appendChild(zjuBtn);
+            nbCard.appendChild(zjuBar);
+          }
+          const nbOl = document.createElement("ol");
+          (vault.nekoboxGuide.steps || []).forEach(function (st) {
+            const li = document.createElement("li"); li.textContent = st; nbOl.appendChild(li);
+          });
+          nbCard.appendChild(nbOl);
+          syncGrid.appendChild(nbCard);
+        }
 
         loginView.classList.add("hidden");
         dashView.classList.remove("hidden");
@@ -2524,14 +2657,15 @@
         });
         const removed = safeRemove("session", SESSION_KEY);
         if (removed) sessionKeyWritten = false;
-        ["subList", "syncGrid", "compareBody", "compareLegend", "chartWrap", "hostStrip", "psHostStrip",
-         "metaUser", "metaUpdated", "trafficMain", "trafficSub", "psTrafficMain", "psTrafficSub",
+        ["subList", "syncGrid", "compareBody", "compareLegend", "chartWrap", "hostStrip", "psHostStrip", "clHostStrip",
+         "metaUser", "metaUpdated", "trafficMain", "trafficSub", "psTrafficMain", "psTrafficSub", "clTrafficMain", "clTrafficSub",
          "probeTimestamp", "ispLastSeen", "chartReadout"].forEach(function (id) {
           const el = document.getElementById(id);
           if (el) el.textContent = "";
         });
         const tBar = document.getElementById("trafficBar"); if (tBar) tBar.style.width = "0%";
         const pBar = document.getElementById("psTrafficBar"); if (pBar) pBar.style.width = "0%";
+        const cBar = document.getElementById("clTrafficBar"); if (cBar) cBar.style.width = "0%";
         const hiddenNote = document.getElementById("hiddenOfflineNote");
         if (hiddenNote) { hiddenNote.classList.add("hidden"); hiddenNote.textContent = ""; }
         if (countdownLabel) countdownLabel.textContent = "自动刷新 05:00";

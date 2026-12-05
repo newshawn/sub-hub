@@ -62,7 +62,7 @@ def _extract_url_tokens(val: str, tokens: list[str], key_hint: str = "") -> None
 
 
 def _walk_vault(obj, tokens: list[str], parent_key: str = "") -> None:
-    if parent_key == "qr":
+    if parent_key in ("qr", "nekoboxQr"):
         return
     if isinstance(obj, dict):
         for k, v in obj.items():
