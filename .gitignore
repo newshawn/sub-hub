@@ -3,3 +3,5 @@ vault.local.json
 .passphrase.local
 .DS_Store
 *.bak
+__pycache__/
+*.pyc
