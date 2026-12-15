@@ -1,6 +1,7 @@
 vault.local.json
 .qr_tmp.json
 .passphrase.local
+.venv/
 .DS_Store
 *.bak
 __pycache__/

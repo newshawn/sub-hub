@@ -880,12 +880,12 @@
           <div class="panel traffic-panel">
             <div class="traffic-head">
               <h3>🇺🇸 CloudLead-US</h3>
-              <span class="badge badge-accent">美国主力 · 1500 GB</span>
+              <span class="badge badge-accent">美国 ISP 家宽 · 1500 GB</span>
             </div>
             <div class="traffic-top">
               <div>
                 <div id="clusTrafficMain" class="traffic-numbers">正在等待探测结果…</div>
-                <div id="clusTrafficSub" class="traffic-sub">美国科罗拉多 NTT（VLESS + Hy2 合并计费）</div>
+                <div id="clusTrafficSub" class="traffic-sub">纯净美国 ISP 家宽（VLESS + Hy2 合并计费）· 到期日 2027-01-15（自动续费）</div>
               </div>
             </div>
             <div class="progress-track" aria-hidden="true">
@@ -2051,8 +2051,8 @@
             clHostStrip.textContent = "主机健康：线上地址自动显示 Xray / Hy2 / 内存 / 负载 / 运行时长";
           }
           if (clusMainEl) {
-            clusMainEl.textContent = "本地预览模式（推送线上后自动拉取实时用量）";
-            clusSubEl.textContent = "美国科罗拉多 NTT（VLESS + Hy2 合并计费）";
+            clusMainEl.textContent = "本地预览模式（推送线上后自动拉取 1500 GB 用量）";
+            clusSubEl.textContent = "纯净美国 ISP 家宽（VLESS + Hy2 合并计费）· 到期日 2027-01-15（自动续费）";
             clusBarEl.style.width = "1%";
             clusHostStrip.textContent = "主机健康：线上地址自动显示 Xray / Hy2 / 内存 / 负载 / 运行时长";
           }
@@ -2204,7 +2204,7 @@
               const clusQuota = Number(clusTr.quota_bytes);
               const clusPct = Math.min(100, Math.max(0.5, (clusUsed / clusQuota) * 100));
               clusMainEl.textContent = "已用 " + formatBytes(clusUsed) + " / " + formatBytes(clusQuota) + "（" + clusPct.toFixed(2) + "%）";
-              clusSubEl.textContent = "上传 " + formatBytes(clusUp) + " · 下载 " + formatBytes(clusDn) + " · VLESS+Hy2";
+              clusSubEl.textContent = "上传 " + formatBytes(clusUp) + " · 下载 " + formatBytes(clusDn) + " · VLESS+Hy2 · 到期日 2027-01-15（自动续费）";
               clusBarEl.style.width = clusPct.toFixed(2) + "%";
             } else {
               clusMainEl.textContent = "暂未获取到 CloudLead-US 流量配额";
