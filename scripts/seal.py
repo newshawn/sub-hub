@@ -82,10 +82,22 @@ def _walk_vault(obj, tokens: list[str], parent_key: str = "") -> None:
 def collect_sensitive_tokens(vault, extra_secrets: list[str] | None = None) -> list[str]:
     tokens: list[str] = []
     _walk_vault(vault, tokens)
+    public_node_ids: set[str] = set()
+    if isinstance(vault, dict) and isinstance(vault.get("nodes"), list):
+        for item in vault["nodes"]:
+            if isinstance(item, dict) and isinstance(item.get("id"), str):
+                nid = item["id"].strip()
+                if re.fullmatch(r"[a-z][a-z0-9_-]{1,24}", nid):
+                    public_node_ids.add(nid)
     for sec in (extra_secrets or []):
         if sec and len(sec) >= 6:
             tokens.append(sec)
-    return sorted(set(t for t in tokens if len(t) >= 6 or IPV4_RE.fullmatch(t)))
+    return sorted(
+        set(
+            t for t in tokens
+            if (len(t) >= 6 or IPV4_RE.fullmatch(t)) and t not in public_node_ids
+        )
+    )
 
 
 def find_leaked_tokens(rendered: str, sensitive: list[str]) -> list[str]:
