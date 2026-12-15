@@ -15,6 +15,12 @@ if [[ "${1:-}" == "--init" ]]; then
     echo "[error] Passphrase must be at least 12 characters." >&2
     exit 1
   fi
+  read -r -s -p "Confirm Passphrase: " confirm_pass
+  echo
+  if [[ "$input_pass" != "$confirm_pass" ]]; then
+    echo "[error] Passphrases do not match." >&2
+    exit 1
+  fi
   security add-generic-password -U -a "$USER" -s "$SVC_USER" -w "$input_user"
   security add-generic-password -U -a "$USER" -s "$SVC_PASS" -w "$input_pass"
   echo "[ok] Credentials saved securely to macOS Keychain ($SVC_USER / $SVC_PASS)."
