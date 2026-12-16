@@ -892,6 +892,25 @@
               <span>主机健康：等待探针返回…</span>
             </div>
           </div>
+
+          <div class="panel traffic-panel">
+            <div class="traffic-head">
+              <h3>🇺🇸 DMIT Pro</h3>
+              <span class="badge badge-accent">美西优化线路 · 300 GB/月</span>
+            </div>
+            <div class="traffic-top">
+              <div>
+                <div id="dmitTrafficMain" class="traffic-numbers">正在等待探测结果…</div>
+                <div id="dmitTrafficSub" class="traffic-sub">美西 CN2 GIA 优化线路（VLESS + AnyTLS）· 每月 16 日重置 · 到期日 2027-03-16</div>
+              </div>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div id="dmitTrafficBar" class="progress-fill"></div>
+            </div>
+            <div id="dmitHostStrip" class="host-strip">
+              <span>节点状态：等待探针返回…</span>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -2005,6 +2024,10 @@
         const clSubEl = document.getElementById("clTrafficSub");
         const clBarEl = document.getElementById("clTrafficBar");
         const clHostStrip = document.getElementById("clHostStrip");
+        const dmitMainEl = document.getElementById("dmitTrafficMain");
+        const dmitSubEl = document.getElementById("dmitTrafficSub");
+        const dmitBarEl = document.getElementById("dmitTrafficBar");
+        const dmitHostStrip = document.getElementById("dmitHostStrip");
         const tsBadge = document.getElementById("probeTimestamp");
         const nodes = (currentVault && currentVault.nodes) || [];
 
@@ -2023,6 +2046,12 @@
             clBarEl.style.width = "1%";
             clHostStrip.textContent = "主机健康：线上地址自动显示 Xray / Hy2 / 内存 / 负载 / 运行时长";
           }
+          if (dmitMainEl) {
+            dmitMainEl.textContent = "本地预览模式（推送线上后自动拉取 300 GB 用量）";
+            dmitSubEl.textContent = "美西 CN2 GIA 优化线路（VLESS + AnyTLS）· 每月 16 日重置 · 到期日 2027-03-16";
+            dmitBarEl.style.width = "1%";
+            dmitHostStrip.textContent = "节点状态：线上地址自动显示上游订阅同步与 TCP 连通状态";
+          }
           tsBadge.textContent = "本地预览";
           renderIspSection(null);
           nodes.forEach(function (n) {
@@ -2037,6 +2066,7 @@
         mainEl.textContent = "正在拉取 Lightlayer 实时流量与探针…";
         psMainEl.textContent = "正在拉取 PanstarCloud 只读流量与状态…";
         if (clMainEl) clMainEl.textContent = "正在拉取 CloudLead-UK 实时流量与状态…";
+        if (dmitMainEl) dmitMainEl.textContent = "正在拉取 DMIT Pro 实时流量与状态…";
 
         try {
           const ctrl = new AbortController();
@@ -2159,6 +2189,40 @@
             }
           }
 
+          // DMIT Pro US read-only card
+          if (dmitMainEl) {
+            const dm = data.dmit || {};
+            const dmTr = dm.traffic;
+            if (dmTr && dmTr.quota_bytes > 0) {
+              const dmUp = Number(dmTr.upload_bytes || 0);
+              const dmDn = Number(dmTr.download_bytes || 0);
+              const dmUsed = dmUp + dmDn;
+              const dmQuota = Number(dmTr.quota_bytes);
+              const dmPct = Math.min(100, Math.max(0.5, (dmUsed / dmQuota) * 100));
+              dmitMainEl.textContent = "已用 " + formatBytes(dmUsed) + " / " + formatBytes(dmQuota) + "（" + dmPct.toFixed(2) + "%）";
+              dmitSubEl.textContent = "上传 " + formatBytes(dmUp) + " · 下载 " + formatBytes(dmDn) + " · 每月 16 日重置 · 到期日 2027-03-16";
+              dmitBarEl.style.width = dmPct.toFixed(2) + "%";
+            } else {
+              dmitMainEl.textContent = "暂未获取到 DMIT Pro 流量配额";
+              dmitBarEl.style.width = "0%";
+            }
+
+            dmitHostStrip.textContent = "";
+            const dmTcp = (data.tcp_probes || {}).dmit;
+            const dmItems = [
+              { text: dm.ok ? "订阅同步正常" : "订阅缓存滞后", cls: dm.ok ? "badge-ok" : "badge-warn" },
+              { text: dmTcp && dmTcp.ok ? ("TCP 连通 " + dmTcp.ms + "ms") : "TCP 未连通", cls: dmTcp && dmTcp.ok ? "badge-ok" : "badge-danger" },
+              { text: "VLESS + AnyTLS", cls: "" },
+              { text: "每月 16 日重置", cls: "" }
+            ];
+            dmItems.forEach(function (it) {
+              const sp = document.createElement("span");
+              sp.className = "badge " + it.cls;
+              sp.textContent = it.text;
+              dmitHostStrip.appendChild(sp);
+            });
+          }
+
           const tcp = data.tcp_probes || {};
           nodes.forEach(function (n) {
             const r = tcp[n.id];
@@ -2184,6 +2248,10 @@
           if (clMainEl) {
             clMainEl.textContent = "汇聚探针超时（不影响复制订阅）";
             clHostStrip.textContent = "主机健康：汇聚探针请求失败";
+          }
+          if (dmitMainEl) {
+            dmitMainEl.textContent = "汇聚探针超时（不影响复制订阅）";
+            dmitHostStrip.textContent = "节点状态：汇聚探针请求失败";
           }
           tsBadge.textContent = "探针超时";
           nodes.forEach(function (n) {
