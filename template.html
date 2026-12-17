@@ -898,6 +898,25 @@
 
           <div class="panel traffic-panel">
             <div class="traffic-head">
+              <h3>🇺🇸 Zont-LA</h3>
+              <span class="badge badge-accent">美西洛杉矶 · 主用首选</span>
+            </div>
+            <div class="traffic-top">
+              <div>
+                <div id="zontTrafficMain" class="traffic-numbers">正在等待探测结果…</div>
+                <div id="zontTrafficSub" class="traffic-sub">美国洛杉矶主用节点（VLESS + Hysteria2）· 1 TiB 占位</div>
+              </div>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div id="zontTrafficBar" class="progress-fill"></div>
+            </div>
+            <div id="zontHostStrip" class="host-strip">
+              <span>节点状态：等待探针返回…</span>
+            </div>
+          </div>
+
+          <div class="panel traffic-panel">
+            <div class="traffic-head">
               <h3>🇺🇸 DMIT Pro</h3>
               <span class="badge badge-accent">美西优化线路 · 300 GB/月</span>
             </div>
@@ -2043,6 +2062,10 @@
         const clSubEl = document.getElementById("clTrafficSub");
         const clBarEl = document.getElementById("clTrafficBar");
         const clHostStrip = document.getElementById("clHostStrip");
+        const zontMainEl = document.getElementById("zontTrafficMain");
+        const zontSubEl = document.getElementById("zontTrafficSub");
+        const zontBarEl = document.getElementById("zontTrafficBar");
+        const zontHostStrip = document.getElementById("zontHostStrip");
         const dmitMainEl = document.getElementById("dmitTrafficMain");
         const dmitSubEl = document.getElementById("dmitTrafficSub");
         const dmitBarEl = document.getElementById("dmitTrafficBar");
@@ -2065,6 +2088,12 @@
             clBarEl.style.width = "1%";
             clHostStrip.textContent = "主机健康：线上地址自动显示 Xray / Hy2 / 内存 / 负载 / 运行时长";
           }
+          if (zontMainEl) {
+            zontMainEl.textContent = "本地预览模式（推送线上后自动拉取 Zont-LA 用量）";
+            zontSubEl.textContent = "美国洛杉矶主用节点（VLESS + Hysteria2）· 1 TiB 占位";
+            zontBarEl.style.width = "1%";
+            zontHostStrip.textContent = "节点状态：线上地址自动显示上游订阅同步与 TCP 连通状态";
+          }
           if (dmitMainEl) {
             dmitMainEl.textContent = "本地预览模式（推送线上后自动拉取 300 GB 用量）";
             dmitSubEl.textContent = "美西 CN2 GIA 优化线路（VLESS + AnyTLS）· 每月 16 日重置 · 到期日 2027-03-16";
@@ -2085,6 +2114,7 @@
         mainEl.textContent = "正在拉取 Lightlayer 实时流量与探针…";
         psMainEl.textContent = "正在拉取 PanstarCloud 只读流量与状态…";
         if (clMainEl) clMainEl.textContent = "正在拉取 CloudLead-UK 实时流量与状态…";
+        if (zontMainEl) zontMainEl.textContent = "正在拉取 Zont-LA 实时流量与状态…";
         if (dmitMainEl) dmitMainEl.textContent = "正在拉取 DMIT Pro 实时流量与状态…";
 
         try {
@@ -2208,7 +2238,47 @@
             }
           }
 
+          // Zont-LA US primary card
+          if (zontMainEl) {
+            const zn = data.zont || {};
+            const znTr = zn.traffic;
+            if (znTr && znTr.quota_bytes > 0) {
+              const znUp = Number(znTr.upload_bytes || 0);
+              const znDn = Number(znTr.download_bytes || 0);
+              const znUsed = znUp + znDn;
+              const znQuota = Number(znTr.quota_bytes);
+              const znPct = Math.min(100, Math.max(0.5, (znUsed / znQuota) * 100));
+              zontMainEl.textContent = "已用 " + formatBytes(znUsed) + " / " + formatBytes(znQuota) + "（" + znPct.toFixed(2) + "%）";
+              zontSubEl.textContent = "上传 " + formatBytes(znUp) + " · 下载 " + formatBytes(znDn) + " · VLESS + Hysteria2 合并计费";
+              zontBarEl.style.width = znPct.toFixed(2) + "%";
+            } else {
+              zontMainEl.textContent = "暂未获取到 Zont-LA 流量配额";
+              zontBarEl.style.width = "0%";
+            }
+
+            zontHostStrip.textContent = "";
+            const znTcp = (data.tcp_probes || {}).zont;
+            const znItems = [
+              { text: zn.ok ? "订阅同步正常" : "订阅缓存滞后", cls: zn.ok ? "badge-ok" : "badge-warn" },
+              { text: znTcp && znTcp.ok ? ("TCP 连通 " + znTcp.ms + "ms") : "TCP 未连通", cls: znTcp && znTcp.ok ? "badge-ok" : "badge-danger" },
+              { text: "VLESS + Hysteria2", cls: "" },
+              { text: "主用首选", cls: "badge-accent" }
+            ];
+            znItems.forEach(function (it) {
+              const sp = document.createElement("span");
+              sp.className = "badge " + it.cls;
+              sp.textContent = it.text;
+              zontHostStrip.appendChild(sp);
+            });
+          }
+
           // DMIT Pro US read-only card
+          if (zontMainEl) {
+            zontMainEl.textContent = "本地预览模式（推送线上后自动拉取 Zont-LA 用量）";
+            zontSubEl.textContent = "美国洛杉矶主用节点（VLESS + Hysteria2）· 1 TiB 占位";
+            zontBarEl.style.width = "1%";
+            zontHostStrip.textContent = "节点状态：线上地址自动显示上游订阅同步与 TCP 连通状态";
+          }
           if (dmitMainEl) {
             const dm = data.dmit || {};
             const dmTr = dm.traffic;
@@ -2267,6 +2337,12 @@
           if (clMainEl) {
             clMainEl.textContent = "汇聚探针超时（不影响复制订阅）";
             clHostStrip.textContent = "主机健康：汇聚探针请求失败";
+          }
+          if (zontMainEl) {
+            zontMainEl.textContent = "本地预览模式（推送线上后自动拉取 Zont-LA 用量）";
+            zontSubEl.textContent = "美国洛杉矶主用节点（VLESS + Hysteria2）· 1 TiB 占位";
+            zontBarEl.style.width = "1%";
+            zontHostStrip.textContent = "节点状态：线上地址自动显示上游订阅同步与 TCP 连通状态";
           }
           if (dmitMainEl) {
             dmitMainEl.textContent = "汇聚探针超时（不影响复制订阅）";
