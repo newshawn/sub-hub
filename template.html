@@ -747,6 +747,9 @@
               <button type="button" class="node-tab" role="tab" data-node="compare" aria-selected="true">
                 <span class="dot" id="tabdot-compare" style="color: var(--accent)"></span>多机对比
               </button>
+              <button type="button" class="node-tab" role="tab" data-node="zont" aria-selected="false">
+                <span class="dot" id="tabdot-zont"></span>🇺🇸 Zont-LA
+              </button>
               <button type="button" class="node-tab" role="tab" data-node="dmit" aria-selected="false">
                 <span class="dot" id="tabdot-dmit"></span>🇺🇸 DMIT Pro
               </button>
@@ -971,10 +974,11 @@
       const SESSION_KEY = "sub_hub_session_v1";
       const THEME_KEY = "sub_hub_theme_v1";
       const AUTO_SEC = 300;
-      const NODE_IDS = ["dmit", "lightlayer", "panstar", "akko", "cloudlead"];
-      const NODE_LABELS = { dmit: "🇺🇸 DMIT Pro", lightlayer: "🇺🇸 Lightlayer-LA", panstar: "🇩🇪 PanstarCloud", akko: "🇩🇪 Akkocloud", cloudlead: "🇬🇧 CloudLead-UK" };
-      const NODE_SHORT = { dmit: "DMIT", lightlayer: "Lightlayer", panstar: "Panstar", akko: "Akkocloud", cloudlead: "CloudLead" };
+      const NODE_IDS = ["zont", "dmit", "lightlayer", "panstar", "akko", "cloudlead"];
+      const NODE_LABELS = { zont: "🇺🇸 Zont-LA", dmit: "🇺🇸 DMIT Pro", lightlayer: "🇺🇸 Lightlayer-LA", panstar: "🇩🇪 PanstarCloud", akko: "🇩🇪 Akkocloud", cloudlead: "🇬🇧 CloudLead-UK" };
+      const NODE_SHORT = { zont: "Zont-LA", dmit: "DMIT", lightlayer: "Lightlayer", panstar: "Panstar", akko: "Akkocloud", cloudlead: "CloudLead" };
       const NODE_STYLES = {
+        zont: { dash: "14 2", shape: "solid-diamond", desc: "长实线 · 实心菱" },
         dmit: { dash: "10 3", shape: "solid-triangle", desc: "长虚线 · 实心三角" },
         lightlayer: { dash: "", shape: "solid-circle", desc: "实线 · 实心点" },
         panstar: { dash: "5 3", shape: "hollow-circle", desc: "虚线 · 空心点" },
@@ -1329,6 +1333,11 @@
           d.setAttribute("stroke", strokeColor);
           d.setAttribute("stroke-width", "1.8");
           s.appendChild(d);
+        } else if (style.shape === "solid-diamond") {
+          const d = document.createElementNS(ns, "polygon");
+          d.setAttribute("points", "14,2 18,6 14,10 10,6");
+          d.setAttribute("fill", strokeColor);
+          s.appendChild(d);
         } else if (style.shape === "solid-triangle") {
           const tri = document.createElementNS(ns, "polygon");
           tri.setAttribute("points", "14,2 18,9.5 10,9.5");
@@ -1366,6 +1375,17 @@
           d.setAttribute("fill", surface);
           d.setAttribute("stroke", color);
           d.setAttribute("stroke-width", "1.8");
+          svg.appendChild(d);
+        } else if (style.shape === "solid-diamond") {
+          const r = small ? 3.2 : 4.2;
+          const d = document.createElementNS(ns, "polygon");
+          d.setAttribute("points", [
+            x.toFixed(1) + "," + (y - r).toFixed(1),
+            (x + r).toFixed(1) + "," + y.toFixed(1),
+            x.toFixed(1) + "," + (y + r).toFixed(1),
+            (x - r).toFixed(1) + "," + y.toFixed(1)
+          ].join(" "));
+          d.setAttribute("fill", color);
           svg.appendChild(d);
         } else if (style.shape === "solid-triangle") {
           const r = small ? 3.2 : 4.2;
