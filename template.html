@@ -29,6 +29,7 @@
       --ct: #2563eb;
       --cu: #d97706;
       --cm: #059669;
+      --peak-band: rgba(37, 99, 235, 0.08);
       --shadow: 0 1px 2px rgba(24, 24, 27, 0.04), 0 8px 24px rgba(24, 24, 27, 0.05);
       --radius: 14px;
       --radius-sm: 8px;
@@ -58,6 +59,7 @@
       --ct: #60a5fa;
       --cu: #fbbf24;
       --cm: #34d399;
+      --peak-band: rgba(96, 165, 250, 0.12);
       --shadow: 0 2px 8px rgba(0, 0, 0, 0.3), 0 12px 28px rgba(0, 0, 0, 0.22);
     }
 
@@ -84,6 +86,7 @@
         --ct: #60a5fa;
         --cu: #fbbf24;
         --cm: #34d399;
+        --peak-band: rgba(96, 165, 250, 0.12);
         --shadow: 0 2px 8px rgba(0, 0, 0, 0.3), 0 12px 28px rgba(0, 0, 0, 0.22);
       }
     }
@@ -468,6 +471,88 @@
       color: var(--text-muted);
     }
 
+    /* Single-node DigVPS-style 24h quality summary table */
+    .single-stats-block {
+      margin-top: 14px;
+    }
+    .single-stats-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 12px;
+      margin-bottom: 8px;
+    }
+    .single-stats-title {
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--text-secondary);
+    }
+    .single-stats-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .quality-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .quality-table th, .quality-table td {
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    .quality-table tr:last-child td { border-bottom: none; }
+    .quality-table th {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--surface-subtle);
+      text-align: right;
+    }
+    .quality-table th:first-child,
+    .quality-table td:first-child,
+    .quality-table th:nth-child(2),
+    .quality-table td:nth-child(2) {
+      text-align: left;
+    }
+    .quality-table th[title] { cursor: help; }
+    .quality-table td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+    }
+    .quality-table tbody tr {
+      transition: background-color 120ms ease, opacity 120ms ease;
+    }
+    .quality-table tbody tr:hover {
+      background: var(--surface-subtle);
+    }
+    .quality-table tbody tr.isp-row-muted {
+      opacity: 0.52;
+    }
+    .quality-line-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .spark-cell {
+      min-width: 148px;
+      width: 180px;
+    }
+    .loss-spark {
+      width: 100%;
+      max-width: 176px;
+      height: 24px;
+      display: block;
+    }
+    .cell-warn { color: var(--warn); font-weight: 600; }
+    .cell-danger { color: var(--danger); font-weight: 650; }
+    .cell-muted { color: var(--text-muted); }
+
     .compare-head {
       display: flex;
       flex-wrap: wrap;
@@ -806,6 +891,31 @@
             </div>
           </div>
 
+          <div id="singleStatsBlock" class="single-stats-block hidden">
+            <div class="single-stats-head">
+              <span class="single-stats-title" id="singleStatsTitle">浙江三网 24h 质量统计</span>
+              <span class="single-stats-meta" id="singleStatsMeta">晚高峰 20:00–23:00（北京时间）</span>
+            </div>
+            <div class="compare-wrap">
+              <table class="quality-table" aria-label="单机浙江三网 24 小时延迟与丢包统计">
+                <thead>
+                  <tr>
+                    <th>线路 · ICMP</th>
+                    <th title="24 小时各 5 分钟采样点的丢包率趋势（淡蓝底为晚高峰 20:00–23:00）">丢包趋势</th>
+                    <th title="24 小时所有采样点的平均丢包率">丢包率</th>
+                    <th title="24 小时有效采样的算术平均延迟">平均延迟</th>
+                    <th title="24 小时有效采样的中位数延迟（50 分位）">P50</th>
+                    <th title="24 小时有效采样的 95 分位延迟">P95</th>
+                    <th title="北京时间 20:00–23:00 晚高峰有效采样的 95 分位延迟">晚高峰 P95</th>
+                    <th title="中位绝对偏差 MAD（median(|延迟 - P50|)），抗单点毛刺，反映常规抖动幅度">波动</th>
+                    <th title="有效延迟超过 max(P50 + 20ms, P50 × 1.2) 的采样点占比">高延迟占比</th>
+                  </tr>
+                </thead>
+                <tbody id="singleStatsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
           <div class="compare-head">
             <span class="compare-title">节点横向延迟对比（同列最低延迟自动标绿）</span>
             <label class="auto-toggle">
@@ -987,6 +1097,7 @@
       };
       const ISP_KEYS = ["ct", "cu", "cm"];
       const ISP_SHORT = { ct: "电信", cu: "联通", cm: "移动" };
+      const ISP_FULL = { ct: "浙江电信", cu: "浙江联通", cm: "浙江移动" };
       const vaultEnvelope = JSON.parse(document.getElementById("vault-data").textContent || "null");
 
       const root = document.documentElement;
@@ -1292,8 +1403,378 @@
           surface: "var(--surface)",
           grid: "var(--border)",
           text: "var(--text-muted)",
-          ink: "var(--text-secondary)"
+          ink: "var(--text-secondary)",
+          peakBand: "var(--peak-band)"
         };
+      }
+
+      // Beijing time (UTC+8) evening peak helpers & DigVPS-style 24h quality statistics
+      function getCstSecondsOfDay(ts) {
+        return ((Math.floor(ts) + 8 * 3600) % 86400 + 86400) % 86400;
+      }
+
+      function fmtCstHM(ts) {
+        if (!isValidTs(ts)) return "--:--";
+        const sec = getCstSecondsOfDay(ts);
+        const h = Math.floor(sec / 3600);
+        const m = Math.floor((sec % 3600) / 60);
+        return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+      }
+
+      function isEveningPeakTs(ts) {
+        if (!isValidTs(ts)) return false;
+        const sec = getCstSecondsOfDay(ts);
+        return sec >= 20 * 3600 && sec < 23 * 3600;
+      }
+
+      function calcPercentile(sortedAsc, p) {
+        if (!sortedAsc || sortedAsc.length === 0) return null;
+        if (sortedAsc.length === 1) return sortedAsc[0];
+        const idx = (sortedAsc.length - 1) * p;
+        const lo = Math.floor(idx);
+        const hi = Math.ceil(idx);
+        if (lo === hi) return sortedAsc[lo];
+        return sortedAsc[lo] + (sortedAsc[hi] - sortedAsc[lo]) * (idx - lo);
+      }
+
+      function computeIspQualityStats(history, ispKey) {
+        const validMs = [];
+        const peakMs = [];
+        const lossSeries = [];
+        let lossSum = 0;
+        let sampleCount = 0;
+        let lossPoints = 0;
+        let maxLoss = 0;
+        let maxLossTs = null;
+
+        for (let i = 0; i < history.length; i++) {
+          const p = history[i];
+          if (!p || !isValidTs(p.ts)) continue;
+          const m = p[ispKey];
+          if (!m || typeof m !== "object") continue;
+
+          const hasMs = isValidMs(m.avg_ms);
+          const hasLoss = isValidLoss(m.loss_pct);
+          if (!hasMs && !hasLoss) continue;
+
+          const lossVal = hasLoss ? m.loss_pct : (hasMs ? 0 : 100);
+          sampleCount++;
+          lossSum += lossVal;
+          lossSeries.push({ ts: p.ts, loss: lossVal });
+          if (lossVal > 0) {
+            lossPoints++;
+            if (lossVal >= maxLoss) {
+              maxLoss = lossVal;
+              maxLossTs = p.ts;
+            }
+          }
+
+          if (hasMs) {
+            validMs.push(m.avg_ms);
+            if (isEveningPeakTs(p.ts)) peakMs.push(m.avg_ms);
+          }
+        }
+
+        if (sampleCount === 0) {
+          return {
+            sampleCount: 0,
+            validCount: 0,
+            peakCount: 0,
+            lossPoints: 0,
+            maxLoss: 0,
+            maxLossTs: null,
+            lossRate: null,
+            lossSeries: [],
+            avgMs: null,
+            p50: null,
+            p95: null,
+            peakP95: null,
+            jitter: null,
+            highLatencyPct: null,
+            highThreshold: null
+          };
+        }
+
+        const lossRate = lossSum / sampleCount;
+        if (validMs.length === 0) {
+          return {
+            sampleCount: sampleCount,
+            validCount: 0,
+            peakCount: 0,
+            lossPoints: lossPoints,
+            maxLoss: maxLoss,
+            maxLossTs: maxLossTs,
+            lossRate: lossRate,
+            lossSeries: lossSeries,
+            avgMs: null,
+            p50: null,
+            p95: null,
+            peakP95: null,
+            jitter: null,
+            highLatencyPct: null,
+            highThreshold: null
+          };
+        }
+
+        const sortedMs = validMs.slice().sort(function (a, b) { return a - b; });
+        const sortedPeak = peakMs.slice().sort(function (a, b) { return a - b; });
+        let msSum = 0;
+        for (let i = 0; i < sortedMs.length; i++) msSum += sortedMs[i];
+        const avgMs = msSum / sortedMs.length;
+        const p50 = calcPercentile(sortedMs, 0.5);
+        const p95 = calcPercentile(sortedMs, 0.95);
+        const peakP95 = sortedPeak.length > 0 ? calcPercentile(sortedPeak, 0.95) : null;
+
+        const absDevs = sortedMs.map(function (v) { return Math.abs(v - p50); }).sort(function (a, b) { return a - b; });
+        const jitter = calcPercentile(absDevs, 0.5);
+
+        const highThreshold = Math.max(p50 + 20, p50 * 1.2);
+        let highCount = 0;
+        for (let i = 0; i < sortedMs.length; i++) {
+          if (sortedMs[i] > highThreshold) highCount++;
+        }
+        const highLatencyPct = (highCount * 100) / sortedMs.length;
+
+        return {
+          sampleCount: sampleCount,
+          validCount: sortedMs.length,
+          peakCount: sortedPeak.length,
+          lossPoints: lossPoints,
+          maxLoss: maxLoss,
+          maxLossTs: maxLossTs,
+          lossRate: lossRate,
+          lossSeries: lossSeries,
+          avgMs: avgMs,
+          p50: p50,
+          p95: p95,
+          peakP95: peakP95,
+          jitter: jitter,
+          highLatencyPct: highLatencyPct,
+          highThreshold: highThreshold
+        };
+      }
+
+      function drawEveningPeakBands(ns, svg, minTs, maxTs, xAtTs, padTop, plotH, textColor, showLabel) {
+        if (!isValidTs(minTs) || !isValidTs(maxTs) || maxTs <= minTs) return;
+        const startDay = Math.floor((minTs + 8 * 3600) / 86400);
+        const endDay = Math.floor((maxTs + 8 * 3600) / 86400);
+        for (let day = startDay; day <= endDay; day++) {
+          const bandStart = day * 86400 + 20 * 3600 - 8 * 3600;
+          const bandEnd = day * 86400 + 23 * 3600 - 8 * 3600;
+          const s = Math.max(minTs, bandStart);
+          const e = Math.min(maxTs, bandEnd);
+          if (e <= s) continue;
+          const x1 = xAtTs(s);
+          const x2 = xAtTs(e);
+          const w = x2 - x1;
+          if (w <= 0.5) continue;
+          const rect = document.createElementNS(ns, "rect");
+          rect.setAttribute("x", x1.toFixed(1));
+          rect.setAttribute("y", padTop);
+          rect.setAttribute("width", w.toFixed(1));
+          rect.setAttribute("height", plotH);
+          rect.setAttribute("fill", "var(--peak-band)");
+          svg.appendChild(rect);
+          if (showLabel && w >= 42) {
+            const lbl = document.createElementNS(ns, "text");
+            lbl.setAttribute("x", (x1 + w / 2).toFixed(1));
+            lbl.setAttribute("y", padTop + 12);
+            lbl.setAttribute("text-anchor", "middle");
+            lbl.setAttribute("font-size", "10");
+            lbl.setAttribute("fill", textColor);
+            lbl.setAttribute("opacity", "0.85");
+            lbl.textContent = "晚高峰";
+            svg.appendChild(lbl);
+          }
+        }
+      }
+
+      function buildLossSparkline(stats, minTs, maxTs) {
+        const ns = "http://www.w3.org/2000/svg";
+        const W = 176, H = 24, baseY = 20, maxBarH = 16;
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+        svg.setAttribute("class", "loss-spark");
+        svg.setAttribute("role", "img");
+
+        const title = document.createElementNS(ns, "title");
+        if (stats.sampleCount === 0) {
+          title.textContent = "暂无 24h 丢包采样";
+        } else if (stats.lossPoints === 0) {
+          title.textContent = "24h 零丢包（共 " + stats.sampleCount + " 个采样点）";
+        } else {
+          const maxLossTxt = stats.maxLoss >= 1 ? stats.maxLoss.toFixed(0) : stats.maxLoss.toFixed(2);
+          title.textContent = "24h 共 " + stats.lossPoints + "/" + stats.sampleCount + " 点存在丢包 · 峰值 " + maxLossTxt + "%（" + fmtCstHM(stats.maxLossTs) + "）";
+        }
+        svg.setAttribute("aria-label", title.textContent);
+        svg.appendChild(title);
+
+        const spanTs = Math.max(60, maxTs - minTs);
+        const xAtTs = function (ts) {
+          return maxTs === minTs ? W / 2 : 2 + ((ts - minTs) / spanTs) * (W - 4);
+        };
+
+        if (stats.sampleCount > 0 && maxTs > minTs) {
+          drawEveningPeakBands(ns, svg, minTs, maxTs, xAtTs, 2, baseY - 2, "", false);
+        }
+
+        const base = document.createElementNS(ns, "line");
+        base.setAttribute("x1", "1");
+        base.setAttribute("x2", String(W - 1));
+        base.setAttribute("y1", String(baseY));
+        base.setAttribute("y2", String(baseY));
+        base.setAttribute("stroke", stats.sampleCount > 0 && stats.lossPoints === 0 ? "var(--border-strong)" : "var(--border)");
+        base.setAttribute("stroke-width", "1.2");
+        svg.appendChild(base);
+
+        if (stats.lossSeries.length > 0) {
+          const barW = Math.max(1.8, Math.min(4.5, (W - 4) / Math.max(stats.lossSeries.length, 24)));
+          for (let i = 0; i < stats.lossSeries.length; i++) {
+            const pt = stats.lossSeries[i];
+            if (!(pt.loss > 0)) continue;
+            const h = Math.max(2.5, (Math.min(100, pt.loss) / 100) * maxBarH);
+            const cx = xAtTs(pt.ts);
+            const bar = document.createElementNS(ns, "rect");
+            bar.setAttribute("x", Math.max(1, Math.min(W - 1 - barW, cx - barW / 2)).toFixed(1));
+            bar.setAttribute("y", (baseY - h).toFixed(1));
+            bar.setAttribute("width", barW.toFixed(1));
+            bar.setAttribute("height", h.toFixed(1));
+            bar.setAttribute("rx", "0.8");
+            bar.setAttribute("fill", pt.loss >= 20 ? "var(--danger)" : "var(--warn)");
+            svg.appendChild(bar);
+          }
+        }
+        return svg;
+      }
+
+      function renderSingleQualityTable(nid, rawHistory) {
+        const block = document.getElementById("singleStatsBlock");
+        const titleEl = document.getElementById("singleStatsTitle");
+        const metaEl = document.getElementById("singleStatsMeta");
+        const tbody = document.getElementById("singleStatsBody");
+        if (!block || !tbody) return;
+
+        const history = Array.isArray(rawHistory)
+          ? rawHistory.filter(function (p) { return p && isValidTs(p.ts); }).sort(function (a, b) { return a.ts - b.ts; })
+          : [];
+
+        if (history.length === 0) {
+          block.classList.add("hidden");
+          tbody.textContent = "";
+          return;
+        }
+        block.classList.remove("hidden");
+
+        if (titleEl) titleEl.textContent = (NODE_LABELS[nid] || nid) + " · 浙江三网 24h 质量统计";
+        if (metaEl) {
+          metaEl.textContent = "晚高峰 20:00–23:00（北京时间） · 样本 " + history.length + " 点（" + fmtCstHM(history[0].ts) + "–" + fmtCstHM(history[history.length - 1].ts) + "）";
+        }
+
+        const minTs = history.length > 0 ? history[0].ts : 0;
+        const maxTs = history.length > 0 ? history[history.length - 1].ts : 0;
+
+        tbody.textContent = "";
+        ISP_KEYS.forEach(function (k) {
+          const st = computeIspQualityStats(history, k);
+          const tr = document.createElement("tr");
+          if (!visibleIsps[k]) tr.className = "isp-row-muted";
+
+          // 1. 线路 · ICMP
+          const tdLine = document.createElement("td");
+          const wrapLine = document.createElement("span");
+          wrapLine.className = "quality-line-cell";
+          const sw = document.createElement("span");
+          sw.className = "swatch swatch-" + k;
+          wrapLine.appendChild(sw);
+          wrapLine.appendChild(document.createTextNode(ISP_FULL[k]));
+          tdLine.appendChild(wrapLine);
+          tr.appendChild(tdLine);
+
+          // 2. 丢包趋势 sparkline
+          const tdSpark = document.createElement("td");
+          tdSpark.className = "spark-cell";
+          tdSpark.appendChild(buildLossSparkline(st, minTs, maxTs));
+          tr.appendChild(tdSpark);
+
+          // Helper for numeric cells
+          function addNumCell(text, cls, tip) {
+            const td = document.createElement("td");
+            td.className = "num" + (cls ? " " + cls : "");
+            td.textContent = text;
+            if (tip) td.title = tip;
+            tr.appendChild(td);
+          }
+
+          // 3. 丢包率
+          if (st.lossRate === null) {
+            addNumCell("--", "cell-muted", "暂无丢包采样");
+          } else {
+            const lossCls = st.lossRate >= 5 ? "cell-danger" : (st.lossRate > 0.5 ? "cell-warn" : "");
+            addNumCell(
+              st.lossRate.toFixed(2) + "%",
+              lossCls,
+              "24h 共 " + st.lossPoints + "/" + st.sampleCount + " 点存在丢包"
+            );
+          }
+
+          // 4. 平均延迟
+          if (st.avgMs === null) {
+            addNumCell("--", "cell-muted", st.sampleCount > 0 ? "全部采样超时" : "暂无有效采样");
+          } else {
+            addNumCell(Math.round(st.avgMs) + "ms", "", "精确均值 " + st.avgMs.toFixed(1) + " ms（有效 " + st.validCount + " 点）");
+          }
+
+          // 5. P50
+          if (st.p50 === null) {
+            addNumCell("--", "cell-muted", "");
+          } else {
+            addNumCell(Math.round(st.p50) + "ms", "", "精确 P50 " + st.p50.toFixed(1) + " ms");
+          }
+
+          // 6. P95
+          if (st.p95 === null) {
+            addNumCell("--", "cell-muted", "");
+          } else {
+            const p95Delta = st.p95 - st.p50;
+            const p95Cls = p95Delta >= 50 ? "cell-danger" : (p95Delta >= 20 ? "cell-warn" : "");
+            addNumCell(Math.round(st.p95) + "ms", p95Cls, "精确 P95 " + st.p95.toFixed(1) + " ms");
+          }
+
+          // 7. 晚高峰 P95
+          if (st.peakP95 === null) {
+            addNumCell("--", "cell-muted", "当前 24h 样本暂未覆盖北京时间 20:00–23:00 有效采样");
+          } else {
+            const peakDelta = st.peakP95 - st.p50;
+            const peakCls = peakDelta >= 50 ? "cell-danger" : (peakDelta >= 20 ? "cell-warn" : "");
+            addNumCell(
+              Math.round(st.peakP95) + "ms",
+              peakCls,
+              "北京时间 20:00–23:00 晚高峰 P95 " + st.peakP95.toFixed(1) + " ms（有效 " + st.peakCount + " 点）"
+            );
+          }
+
+          // 8. 波动 (MAD)
+          if (st.jitter === null) {
+            addNumCell("--", "cell-muted", "");
+          } else {
+            const jitCls = st.jitter >= 15 ? "cell-danger" : (st.jitter >= 5 ? "cell-warn" : "");
+            addNumCell(st.jitter.toFixed(1) + "ms", jitCls, "中位绝对偏差 MAD = " + st.jitter.toFixed(2) + " ms");
+          }
+
+          // 9. 高延迟占比
+          if (st.highLatencyPct === null) {
+            addNumCell("--", "cell-muted", "");
+          } else {
+            const hiCls = st.highLatencyPct >= 10 ? "cell-danger" : (st.highLatencyPct >= 3 ? "cell-warn" : "");
+            addNumCell(
+              st.highLatencyPct.toFixed(1) + "%",
+              hiCls,
+              "超过 " + st.highThreshold.toFixed(1) + " ms（max(P50+20ms, P50×1.2)）的有效采样占比"
+            );
+          }
+
+          tbody.appendChild(tr);
+        });
       }
 
       function isNodeFresh(nd) {
@@ -1583,7 +2064,9 @@
 
         // Render active tab metrics & SVG chart
         const lastSeenEl = document.getElementById("ispLastSeen");
+        const singleStatsBlock = document.getElementById("singleStatsBlock");
         if (activeIspNode === "compare") {
+          if (singleStatsBlock) singleStatsBlock.classList.add("hidden");
           if (!data) {
             setBadge(lastSeenEl, "等待探针返回…", "");
           } else {
@@ -1656,6 +2139,7 @@
           });
 
           renderSingleSvg(activeIspNode, Array.isArray(cur.history) ? cur.history : []);
+          renderSingleQualityTable(activeIspNode, Array.isArray(cur.history) ? cur.history : []);
         }
       }
 
@@ -1817,6 +2301,8 @@
         svg.setAttribute("role", "img");
         svg.setAttribute("aria-label", "多机浙江三网纯 ICMP Ping 24小时同图对比");
 
+        drawEveningPeakBands(ns, svg, minTs, maxTs, xAtTs, pad.top, plotH, colors.text, true);
+
         for (let i = 0; i <= 4; i++) {
           const v = Math.round(yMin + ((yMax - yMin) * i) / 4);
           const y = yAt(v);
@@ -1884,7 +2370,8 @@
               chunks.push(ISP_SHORT[k] + ": " + matched.join(" vs "));
             }
           });
-          readout.textContent = fmtHM(targetTs) + (chunks.length ? " ｜ " + chunks.join(" ｜ ") : " · 该时刻暂无采样");
+          const peakTag = isEveningPeakTs(targetTs) ? "（晚高峰）" : "";
+          readout.textContent = fmtHM(targetTs) + peakTag + (chunks.length ? " ｜ " + chunks.join(" ｜ ") : " · 该时刻暂无采样");
         }
         showAtTs(maxTs);
 
@@ -1971,6 +2458,8 @@
         svg.setAttribute("role", "img");
         svg.setAttribute("aria-label", NODE_LABELS[nid] + " 24小时浙江三网纯 ICMP Ping 趋势图");
 
+        drawEveningPeakBands(ns, svg, minTs, maxTs, xAtTs, pad.top, plotH, colors.text, true);
+
         for (let i = 0; i <= 4; i++) {
           const v = Math.round(yMin + ((yMax - yMin) * i) / 4);
           const y = yAt(v);
@@ -2031,7 +2520,8 @@
             if (!m || !isValidMs(m.avg_ms)) return "超时";
             return m.avg_ms + "ms" + (isValidLoss(m.loss_pct) && m.loss_pct > 0 ? "(" + m.loss_pct + "%丢)" : "");
           };
-          readout.textContent = "采样时间 " + fmtHM(p.ts) + " · " + activeIsps.map(function (k) {
+          const peakTag = isEveningPeakTs(p.ts) ? "（晚高峰）" : "";
+          readout.textContent = "采样时间 " + fmtHM(p.ts) + peakTag + " · " + activeIsps.map(function (k) {
             return ISP_SHORT[k] + " " + f(p[k]);
           }).join(" · ") + "（共 " + history.length + " 点）";
         }
@@ -2056,7 +2546,8 @@
             const x = xAtTs(targetTs);
             cursorLine.setAttribute("x1", x); cursorLine.setAttribute("x2", x);
             cursorLine.style.display = "";
-            readout.textContent = "采样时间 " + fmtHM(targetTs) + " · 该时刻暂无采样（共 " + history.length + " 点）";
+            const peakTag = isEveningPeakTs(targetTs) ? "（晚高峰）" : "";
+            readout.textContent = "采样时间 " + fmtHM(targetTs) + peakTag + " · 该时刻暂无采样（共 " + history.length + " 点）";
           } else {
             showSample(best);
           }
@@ -2830,12 +3321,14 @@
         });
         const removed = safeRemove("session", SESSION_KEY);
         if (removed) sessionKeyWritten = false;
-        ["subList", "syncGrid", "compareBody", "compareLegend", "chartWrap", "hostStrip", "psHostStrip", "clHostStrip",
+        ["subList", "syncGrid", "compareBody", "singleStatsBody", "singleStatsTitle", "singleStatsMeta", "compareLegend", "chartWrap", "hostStrip", "psHostStrip", "clHostStrip",
          "metaUser", "metaUpdated", "trafficMain", "trafficSub", "psTrafficMain", "psTrafficSub", "clTrafficMain", "clTrafficSub",
          "probeTimestamp", "ispLastSeen", "chartReadout"].forEach(function (id) {
           const el = document.getElementById(id);
           if (el) el.textContent = "";
         });
+        const sBlock = document.getElementById("singleStatsBlock");
+        if (sBlock) sBlock.classList.add("hidden");
         const tBar = document.getElementById("trafficBar"); if (tBar) tBar.style.width = "0%";
         const pBar = document.getElementById("psTrafficBar"); if (pBar) pBar.style.width = "0%";
         const cBar = document.getElementById("clTrafficBar"); if (cBar) cBar.style.width = "0%";
