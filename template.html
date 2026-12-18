@@ -563,6 +563,51 @@
       margin-bottom: 8px;
     }
     .compare-title { font-size: 13px; font-weight: 650; color: var(--text-secondary); }
+    .compare-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .compare-mode-bar {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .compare-mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .compare-mode-btn:hover { color: var(--text-primary); }
+    .compare-mode-btn.active {
+      background: var(--surface);
+      color: var(--text-primary);
+      font-weight: 650;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+    .compare-table th.num, .compare-table td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .compare-table th.sortable {
+      cursor: pointer;
+      user-select: none;
+    }
+    .compare-table th.sortable:hover { color: var(--text-primary); }
+    .compare-table th.sort-asc::after { content: " ▲"; font-size: 10px; color: var(--accent); }
+    .compare-table th.sort-desc::after { content: " ▼"; font-size: 10px; color: var(--accent); }
+    .compare-table td.spark-cell { min-width: 128px; }
 
     .compare-wrap {
       overflow-x: auto;
@@ -917,15 +962,23 @@
           </div>
 
           <div class="compare-head">
-            <span class="compare-title">节点横向延迟对比（同列最低延迟自动标绿）</span>
-            <label class="auto-toggle">
-              <input type="checkbox" id="onlyOnlineCb" checked>
-              <span>仅看在线节点</span>
-            </label>
+            <span class="compare-title" id="compareTitle">节点横向质量对比（同列最优自动标绿 · 点击列头排序）</span>
+            <div class="compare-controls">
+              <div class="compare-mode-bar" id="compareModeBar" role="tablist" aria-label="横向对比维度切换">
+                <button type="button" class="compare-mode-btn active" data-compare-mode="ct" aria-selected="true">浙江电信</button>
+                <button type="button" class="compare-mode-btn" data-compare-mode="cu" aria-selected="false">浙江联通</button>
+                <button type="button" class="compare-mode-btn" data-compare-mode="cm" aria-selected="false">浙江移动</button>
+                <button type="button" class="compare-mode-btn" data-compare-mode="live" aria-selected="false">实时三网</button>
+              </div>
+              <label class="auto-toggle">
+                <input type="checkbox" id="onlyOnlineCb" checked>
+                <span>仅看在线节点</span>
+              </label>
+            </div>
           </div>
           <div class="compare-wrap">
-            <table class="compare-table" aria-label="多台机器浙江三网纯 Ping 横向对比">
-              <thead>
+            <table class="compare-table" id="compareTable" aria-label="多台机器浙江三网纯 Ping 横向对比">
+              <thead id="compareHead">
                 <tr>
                   <th>服务器</th>
                   <th>浙江电信</th>
@@ -1017,7 +1070,7 @@
             <div class="traffic-top">
               <div>
                 <div id="zontTrafficMain" class="traffic-numbers">正在等待探测结果…</div>
-                <div id="zontTrafficSub" class="traffic-sub">美国洛杉矶主用节点（VLESS + Hysteria2）· 1 TiB 占位</div>
+                <div id="zontTrafficSub" class="traffic-sub">美国洛杉矶主用节点（VLESS + Hysteria2）· 800 GiB 双向 · 每月 1 号重置 · 到期日 2027-01-17</div>
               </div>
             </div>
             <div class="progress-track" aria-hidden="true">
@@ -1118,6 +1171,8 @@
       let currentVault = null;
       let latestProbeData = null;
       let activeIspNode = "compare";
+      let activeCompareMode = "ct";
+      let compareSort = { key: null, dir: "asc" };
       const visibleIsps = { ct: true, cu: true, cm: true };
       let countdownSec = AUTO_SEC;
       let countdownTimer = null;
@@ -1777,6 +1832,66 @@
         });
       }
 
+      function computeCompareQualityRows(nodesMap, nodeIds, ispKey) {
+        const map = nodesMap || {};
+        return (nodeIds || []).map(function (nid) {
+          const nd = map[nid] || {};
+          const rawHistory = Array.isArray(nd.history) ? nd.history : [];
+          const history = rawHistory
+            .filter(function (p) { return p && isValidTs(p.ts); })
+            .slice()
+            .sort(function (a, b) { return a.ts - b.ts; });
+          const stats = computeIspQualityStats(history, ispKey);
+          return {
+            nid: nid,
+            stats: stats,
+            minTs: history.length > 0 ? history[0].ts : 0,
+            maxTs: history.length > 0 ? history[history.length - 1].ts : 0,
+            historyLen: history.length
+          };
+        });
+      }
+
+      function findBestMetricWinners(rows, metricKeys) {
+        const winners = {};
+        (metricKeys || []).forEach(function (key) {
+          const valid = [];
+          (rows || []).forEach(function (r) {
+            const v = r && r.stats ? r.stats[key] : null;
+            if (typeof v === "number" && Number.isFinite(v)) {
+              valid.push({ nid: r.nid, val: v });
+            }
+          });
+          if (valid.length >= 2) {
+            const best = Math.min.apply(null, valid.map(function (x) { return x.val; }));
+            const tol = (key === "lossRate" || key === "highLatencyPct") ? 0.005 : 0.05;
+            winners[key] = valid
+              .filter(function (x) { return Math.abs(x.val - best) <= tol; })
+              .map(function (x) { return x.nid; });
+          }
+        });
+        return winners;
+      }
+
+      function sortCompareQualityRows(rows, sortKey, sortDir) {
+        const list = (rows || []).slice();
+        if (!sortKey) return list;
+        const mul = sortDir === "desc" ? -1 : 1;
+        return list.map(function (item, idx) { return { item: item, idx: idx }; })
+          .sort(function (a, b) {
+            const va = a.item && a.item.stats ? a.item.stats[sortKey] : null;
+            const vb = b.item && b.item.stats ? b.item.stats[sortKey] : null;
+            const aOk = typeof va === "number" && Number.isFinite(va);
+            const bOk = typeof vb === "number" && Number.isFinite(vb);
+            if (!aOk && !bOk) return a.idx - b.idx;
+            if (!aOk) return 1;
+            if (!bOk) return -1;
+            if (Math.abs(va - vb) < 1e-9) return a.idx - b.idx;
+            return (va < vb ? -1 : 1) * mul;
+          })
+          .map(function (x) { return x.item; });
+      }
+
       function isNodeFresh(nd) {
         return Boolean(nd && nd.fresh === true);
       }
@@ -1953,12 +2068,27 @@
           }
         });
 
+        // Sync compare mode pills
+        document.querySelectorAll(".compare-mode-btn").forEach(function (btn) {
+          const isCur = btn.getAttribute("data-compare-mode") === activeCompareMode;
+          btn.classList.toggle("active", isCur);
+          btn.setAttribute("aria-selected", isCur ? "true" : "false");
+        });
+        const compareTitleEl = document.getElementById("compareTitle");
+        if (compareTitleEl) {
+          compareTitleEl.textContent = activeCompareMode === "live"
+            ? "节点横向延迟对比（三网实时快照 · 同列最低自动标绿）"
+            : ("节点横向 24h 质量对比 · " + (ISP_FULL[activeCompareMode] || "") + "（同列最优自动标绿 · 点击列头排序）");
+        }
+
         // Update comparison table & subscription card badges
+        const thead = document.getElementById("compareHead");
         const tbody = document.getElementById("compareBody");
         const onlyOnline = Boolean(onlyOnlineCb && onlyOnlineCb.checked);
         tbody.textContent = "";
         let hiddenOffline = 0;
         let hiddenUnknown = 0;
+        const shownNodeIds = [];
 
         NODE_IDS.forEach(function (nid) {
           const nd = nodesMap[nid] || {};
@@ -1988,31 +2118,14 @@
             else hiddenUnknown++;
             return;
           }
+          shownNodeIds.push(nid);
+        });
 
-          const tr = document.createElement("tr");
-          const tdName = document.createElement("td");
-          tdName.textContent = NODE_LABELS[nid];
-          tr.appendChild(tdName);
-
-          ISP_KEYS.forEach(function (k) {
-            const td = document.createElement("td");
-            const m = sm[k];
-            if (m && isValidMs(m.latest_ms)) {
-              const lossTxt = (isValidLoss(m.latest_loss) && m.latest_loss > 0) ? (" (" + m.latest_loss + "%丢)") : "";
-              td.textContent = m.latest_ms + " ms" + lossTxt;
-              if (bestByIsp[k] && bestByIsp[k].indexOf(nid) !== -1) {
-                td.className = "cell-best";
-                const tag = document.createElement("span");
-                tag.className = "best-tag";
-                tag.textContent = bestByIsp[k].length > 1 ? "并列" : "最快";
-                td.appendChild(tag);
-              }
-            } else {
-              td.textContent = nd.last_ts ? "超时" : "待接入";
-              td.style.color = "var(--text-muted)";
-            }
-            tr.appendChild(td);
-          });
+        function appendStatusCells(tr, nid) {
+          const nd = nodesMap[nid] || {};
+          const tp = tcp[nid];
+          const hasTcp = Boolean(tp && typeof tp.ok === "boolean");
+          const isOnline = Boolean(hasTcp && tp.ok === true);
 
           const tdTcp = document.createElement("td");
           if (isOnline) {
@@ -2032,8 +2145,182 @@
           tdSeen.textContent = nd.last_ts ? (fmtAgo(nd.last_ts) + (isNodeFresh(nd) ? "" : "（滞后）")) : "待装 Agent";
           tdSeen.style.color = "var(--text-muted)";
           tr.appendChild(tdSeen);
-          tbody.appendChild(tr);
-        });
+        }
+
+        if (activeCompareMode === "live") {
+          if (thead) {
+            thead.textContent = "";
+            const htr = document.createElement("tr");
+            ["服务器", "浙江电信", "浙江联通", "浙江移动", "443 端口存活", "最近上报"].forEach(function (label) {
+              const th = document.createElement("th");
+              th.textContent = label;
+              htr.appendChild(th);
+            });
+            thead.appendChild(htr);
+          }
+
+          shownNodeIds.forEach(function (nid) {
+            const nd = nodesMap[nid] || {};
+            const sm = nd.summary || {};
+            const tr = document.createElement("tr");
+            const tdName = document.createElement("td");
+            tdName.textContent = NODE_LABELS[nid];
+            tr.appendChild(tdName);
+
+            ISP_KEYS.forEach(function (k) {
+              const td = document.createElement("td");
+              const m = sm[k];
+              if (m && isValidMs(m.latest_ms)) {
+                const lossTxt = (isValidLoss(m.latest_loss) && m.latest_loss > 0) ? (" (" + m.latest_loss + "%丢)") : "";
+                td.textContent = m.latest_ms + " ms" + lossTxt;
+                if (bestByIsp[k] && bestByIsp[k].indexOf(nid) !== -1) {
+                  td.className = "cell-best";
+                  const tag = document.createElement("span");
+                  tag.className = "best-tag";
+                  tag.textContent = bestByIsp[k].length > 1 ? "并列" : "最快";
+                  td.appendChild(tag);
+                }
+              } else {
+                td.textContent = nd.last_ts ? "超时" : "待接入";
+                td.style.color = "var(--text-muted)";
+              }
+              tr.appendChild(td);
+            });
+
+            appendStatusCells(tr, nid);
+            tbody.appendChild(tr);
+          });
+        } else {
+          const metricCols = [
+            { key: "lossRate", label: "丢包率", tip: "24 小时所有采样点的平均丢包率（点击排序）" },
+            { key: "avgMs", label: "平均延迟", tip: "24 小时有效采样的算术平均延迟（点击排序）" },
+            { key: "p50", label: "P50", tip: "24 小时有效采样的中位数延迟（点击排序）" },
+            { key: "p95", label: "P95", tip: "24 小时有效采样的 95 分位延迟（点击排序）" },
+            { key: "peakP95", label: "晚高峰 P95", tip: "北京时间 20:00–23:00 晚高峰有效采样的 95 分位延迟（点击排序）" },
+            { key: "jitter", label: "波动", tip: "中位绝对偏差 MAD（median(|延迟 - P50|)），反映常规抖动幅度（点击排序）" },
+            { key: "highLatencyPct", label: "高延迟占比", tip: "有效延迟超过 max(P50 + 20ms, P50 × 1.2) 的采样点占比（点击排序）" }
+          ];
+
+          if (thead) {
+            thead.textContent = "";
+            const htr = document.createElement("tr");
+            const thSrv = document.createElement("th");
+            thSrv.textContent = "服务器";
+            htr.appendChild(thSrv);
+
+            const thSpark = document.createElement("th");
+            thSpark.textContent = "丢包趋势";
+            thSpark.title = "24 小时各 5 分钟采样点的丢包率趋势（淡蓝底为晚高峰 20:00–23:00）";
+            htr.appendChild(thSpark);
+
+            metricCols.forEach(function (col) {
+              const th = document.createElement("th");
+              th.textContent = col.label;
+              th.title = col.tip;
+              th.className = "num sortable" + (compareSort.key === col.key ? (" sort-" + compareSort.dir) : "");
+              th.addEventListener("click", function () {
+                if (compareSort.key === col.key) {
+                  compareSort = { key: col.key, dir: compareSort.dir === "asc" ? "desc" : "asc" };
+                } else {
+                  compareSort = { key: col.key, dir: "asc" };
+                }
+                renderIspSection(latestProbeData);
+              });
+              htr.appendChild(th);
+            });
+
+            ["443 端口存活", "最近上报"].forEach(function (label) {
+              const th = document.createElement("th");
+              th.textContent = label;
+              htr.appendChild(th);
+            });
+            thead.appendChild(htr);
+          }
+
+          const rawRows = computeCompareQualityRows(nodesMap, shownNodeIds, activeCompareMode);
+          const metricKeys = metricCols.map(function (c) { return c.key; });
+          const winners = findBestMetricWinners(rawRows, metricKeys);
+          const rows = sortCompareQualityRows(rawRows, compareSort.key, compareSort.dir);
+
+          rows.forEach(function (row) {
+            const nid = row.nid;
+            const st = row.stats;
+            const tr = document.createElement("tr");
+
+            const tdName = document.createElement("td");
+            tdName.textContent = NODE_LABELS[nid];
+            tr.appendChild(tdName);
+
+            const tdSpark = document.createElement("td");
+            tdSpark.className = "spark-cell";
+            tdSpark.appendChild(buildLossSparkline(st, row.minTs, row.maxTs));
+            tr.appendChild(tdSpark);
+
+            function addMetricCell(key, text, warnCls, tip) {
+              const td = document.createElement("td");
+              const isBest = Boolean(winners[key] && winners[key].indexOf(nid) !== -1);
+              const classes = ["num"];
+              if (isBest && warnCls !== "cell-danger") classes.push("cell-best");
+              else if (warnCls) classes.push(warnCls);
+              td.className = classes.join(" ");
+              td.textContent = text;
+              if (tip) td.title = tip;
+              tr.appendChild(td);
+            }
+
+            if (st.lossRate === null) {
+              addMetricCell("lossRate", "--", "cell-muted", "暂无丢包采样");
+            } else {
+              const cls = st.lossRate >= 5 ? "cell-danger" : (st.lossRate > 0.5 ? "cell-warn" : "");
+              addMetricCell("lossRate", st.lossRate.toFixed(2) + "%", cls, "24h 共 " + st.lossPoints + "/" + st.sampleCount + " 点存在丢包");
+            }
+
+            if (st.avgMs === null) {
+              addMetricCell("avgMs", "--", "cell-muted", st.sampleCount > 0 ? "全部采样超时" : "暂无有效采样");
+            } else {
+              addMetricCell("avgMs", Math.round(st.avgMs) + "ms", "", "精确均值 " + st.avgMs.toFixed(1) + " ms（有效 " + st.validCount + " 点）");
+            }
+
+            if (st.p50 === null) {
+              addMetricCell("p50", "--", "cell-muted", "");
+            } else {
+              addMetricCell("p50", Math.round(st.p50) + "ms", "", "精确 P50 " + st.p50.toFixed(1) + " ms");
+            }
+
+            if (st.p95 === null) {
+              addMetricCell("p95", "--", "cell-muted", "");
+            } else {
+              const d95 = st.p95 - st.p50;
+              const cls = d95 >= 50 ? "cell-danger" : (d95 >= 20 ? "cell-warn" : "");
+              addMetricCell("p95", Math.round(st.p95) + "ms", cls, "精确 P95 " + st.p95.toFixed(1) + " ms");
+            }
+
+            if (st.peakP95 === null) {
+              addMetricCell("peakP95", "--", "cell-muted", "当前 24h 样本暂未覆盖北京时间 20:00–23:00 有效采样");
+            } else {
+              const dp = st.peakP95 - st.p50;
+              const cls = dp >= 50 ? "cell-danger" : (dp >= 20 ? "cell-warn" : "");
+              addMetricCell("peakP95", Math.round(st.peakP95) + "ms", cls, "北京时间 20:00–23:00 晚高峰 P95 " + st.peakP95.toFixed(1) + " ms（有效 " + st.peakCount + " 点）");
+            }
+
+            if (st.jitter === null) {
+              addMetricCell("jitter", "--", "cell-muted", "");
+            } else {
+              const cls = st.jitter >= 15 ? "cell-danger" : (st.jitter >= 5 ? "cell-warn" : "");
+              addMetricCell("jitter", st.jitter.toFixed(1) + "ms", cls, "中位绝对偏差 MAD = " + st.jitter.toFixed(2) + " ms");
+            }
+
+            if (st.highLatencyPct === null) {
+              addMetricCell("highLatencyPct", "--", "cell-muted", "");
+            } else {
+              const cls = st.highLatencyPct >= 10 ? "cell-danger" : (st.highLatencyPct >= 3 ? "cell-warn" : "");
+              addMetricCell("highLatencyPct", st.highLatencyPct.toFixed(1) + "%", cls, "超过 " + st.highThreshold.toFixed(1) + " ms（max(P50+20ms, P50×1.2)）的有效采样占比");
+            }
+
+            appendStatusCells(tr, nid);
+            tbody.appendChild(tr);
+          });
+        }
 
         const hiddenCount = hiddenOffline + hiddenUnknown;
         const note = document.getElementById("hiddenOfflineNote");
@@ -2601,9 +2888,9 @@
           }
           if (zontMainEl) {
             zontMainEl.textContent = "本地预览模式（推送线上后自动拉取 Zont-LA 用量）";
-            zontSubEl.textContent = "美国洛杉矶主用节点（VLESS + Hysteria2）· 1 TiB 占位";
+            zontSubEl.textContent = "美国洛杉矶主用节点（VLESS + Hysteria2）· 800 GiB 双向 · 每月 1 号重置 · 到期日 2027-01-17";
             zontBarEl.style.width = "1%";
-            zontHostStrip.textContent = "节点状态：线上地址自动显示上游订阅同步与 TCP 连通状态";
+            zontHostStrip.textContent = "节点状态：线上地址自动显示上游订阅同步与主机健康状态";
           }
           if (dmitMainEl) {
             dmitMainEl.textContent = "本地预览模式（推送线上后自动拉取 300 GB 用量）";
@@ -2760,7 +3047,7 @@
               const znQuota = Number(znTr.quota_bytes);
               const znPct = Math.min(100, Math.max(0.5, (znUsed / znQuota) * 100));
               zontMainEl.textContent = "已用 " + formatBytes(znUsed) + " / " + formatBytes(znQuota) + "（" + znPct.toFixed(2) + "%）";
-              zontSubEl.textContent = "上传 " + formatBytes(znUp) + " · 下载 " + formatBytes(znDn) + " · VLESS + Hysteria2 合并计费";
+              zontSubEl.textContent = "上传 " + formatBytes(znUp) + " · 下载 " + formatBytes(znDn) + " · 800 GiB 双向 · 每月 1 号重置 · 到期日 2027-01-17";
               zontBarEl.style.width = znPct.toFixed(2) + "%";
             } else {
               zontMainEl.textContent = "暂未获取到 Zont-LA 流量配额";
@@ -2769,12 +3056,21 @@
 
             zontHostStrip.textContent = "";
             const znTcp = (data.tcp_probes || {}).zont;
+            const znHost = data.isp_ping && data.isp_ping.nodes && data.isp_ping.nodes.zont && data.isp_ping.nodes.zont.host;
             const znItems = [
               { text: zn.ok ? "订阅同步正常" : "订阅缓存滞后", cls: zn.ok ? "badge-ok" : "badge-warn" },
-              { text: znTcp && znTcp.ok ? ("TCP 连通 " + znTcp.ms + "ms") : "TCP 未连通", cls: znTcp && znTcp.ok ? "badge-ok" : "badge-danger" },
-              { text: "VLESS + Hysteria2", cls: "" },
-              { text: "主用首选", cls: "badge-accent" }
+              { text: znTcp && znTcp.ok ? ("TCP 连通 " + znTcp.ms + "ms") : "TCP 未连通", cls: znTcp && znTcp.ok ? "badge-ok" : "badge-danger" }
             ];
+            if (znHost && typeof znHost.mem_used_pct === "number") {
+              znItems.push({ text: "内存 " + znHost.mem_used_pct + "%", cls: "" });
+            }
+            if (znHost && typeof znHost.load_1m === "number") {
+              znItems.push({ text: "负载 " + znHost.load_1m, cls: "" });
+            }
+            if (znHost && typeof znHost.uptime_hours === "number") {
+              znItems.push({ text: "运行 " + znHost.uptime_hours + "h", cls: "" });
+            }
+            znItems.push({ text: "VLESS + Hy2", cls: "" });
             znItems.forEach(function (it) {
               const sp = document.createElement("span");
               sp.className = "badge " + it.cls;
@@ -2784,12 +3080,6 @@
           }
 
           // DMIT Pro US read-only card
-          if (zontMainEl) {
-            zontMainEl.textContent = "本地预览模式（推送线上后自动拉取 Zont-LA 用量）";
-            zontSubEl.textContent = "美国洛杉矶主用节点（VLESS + Hysteria2）· 1 TiB 占位";
-            zontBarEl.style.width = "1%";
-            zontHostStrip.textContent = "节点状态：线上地址自动显示上游订阅同步与 TCP 连通状态";
-          }
           if (dmitMainEl) {
             const dm = data.dmit || {};
             const dmTr = dm.traffic;
@@ -2850,10 +3140,8 @@
             clHostStrip.textContent = "主机健康：汇聚探针请求失败";
           }
           if (zontMainEl) {
-            zontMainEl.textContent = "本地预览模式（推送线上后自动拉取 Zont-LA 用量）";
-            zontSubEl.textContent = "美国洛杉矶主用节点（VLESS + Hysteria2）· 1 TiB 占位";
-            zontBarEl.style.width = "1%";
-            zontHostStrip.textContent = "节点状态：线上地址自动显示上游订阅同步与 TCP 连通状态";
+            zontMainEl.textContent = "汇聚探针超时（不影响复制订阅）";
+            zontHostStrip.textContent = "节点状态：汇聚探针请求失败";
           }
           if (dmitMainEl) {
             dmitMainEl.textContent = "汇聚探针超时（不影响复制订阅）";
@@ -2930,6 +3218,15 @@
           renderIspSection(latestProbeData);
         });
       }
+
+      document.querySelectorAll(".compare-mode-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const mode = btn.getAttribute("data-compare-mode") || "ct";
+          if (mode === activeCompareMode) return;
+          activeCompareMode = mode;
+          renderIspSection(latestProbeData);
+        });
+      });
 
       function createQrSvg(qr) {
         const ns = "http://www.w3.org/2000/svg";
@@ -3316,13 +3613,20 @@
           if (dot) dot.style.color = "";
         });
         if (onlyOnlineCb) onlyOnlineCb.checked = true;
+        activeCompareMode = "ct";
+        compareSort = { key: null, dir: "asc" };
+        document.querySelectorAll(".compare-mode-btn").forEach(function (b) {
+          const isCt = b.getAttribute("data-compare-mode") === "ct";
+          b.classList.toggle("active", isCt);
+          b.setAttribute("aria-selected", isCt ? "true" : "false");
+        });
         document.querySelectorAll(".node-tab").forEach(function (b) {
           b.setAttribute("aria-selected", b.getAttribute("data-node") === "compare" ? "true" : "false");
         });
         const removed = safeRemove("session", SESSION_KEY);
         if (removed) sessionKeyWritten = false;
-        ["subList", "syncGrid", "compareBody", "singleStatsBody", "singleStatsTitle", "singleStatsMeta", "compareLegend", "chartWrap", "hostStrip", "psHostStrip", "clHostStrip",
-         "metaUser", "metaUpdated", "trafficMain", "trafficSub", "psTrafficMain", "psTrafficSub", "clTrafficMain", "clTrafficSub",
+        ["subList", "syncGrid", "compareBody", "singleStatsBody", "singleStatsTitle", "singleStatsMeta", "compareLegend", "chartWrap", "hostStrip", "psHostStrip", "clHostStrip", "zontHostStrip", "dmitHostStrip",
+         "metaUser", "metaUpdated", "trafficMain", "trafficSub", "psTrafficMain", "psTrafficSub", "clTrafficMain", "clTrafficSub", "zontTrafficMain", "zontTrafficSub", "dmitTrafficMain", "dmitTrafficSub",
          "probeTimestamp", "ispLastSeen", "chartReadout"].forEach(function (id) {
           const el = document.getElementById(id);
           if (el) el.textContent = "";
@@ -3332,6 +3636,8 @@
         const tBar = document.getElementById("trafficBar"); if (tBar) tBar.style.width = "0%";
         const pBar = document.getElementById("psTrafficBar"); if (pBar) pBar.style.width = "0%";
         const cBar = document.getElementById("clTrafficBar"); if (cBar) cBar.style.width = "0%";
+        const zBar = document.getElementById("zontTrafficBar"); if (zBar) zBar.style.width = "0%";
+        const dBar = document.getElementById("dmitTrafficBar"); if (dBar) dBar.style.width = "0%";
         const hiddenNote = document.getElementById("hiddenOfflineNote");
         if (hiddenNote) { hiddenNote.classList.add("hidden"); hiddenNote.textContent = ""; }
         if (countdownLabel) countdownLabel.textContent = "自动刷新 05:00";

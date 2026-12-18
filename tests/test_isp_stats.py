@@ -98,6 +98,9 @@ class TestIspQualityStats(unittest.TestCase):
             "isEveningPeakTs",
             "calcPercentile",
             "computeIspQualityStats",
+            "computeCompareQualityRows",
+            "findBestMetricWinners",
+            "sortCompareQualityRows",
         ]
         cls.helper_bundle = "\n\n".join(extract_function(cls.script, name) for name in fn_names)
 
@@ -259,8 +262,70 @@ process.stdout.write(JSON.stringify(out));
 
     def test_lock_portal_clears_single_stats_block(self) -> None:
         lock_fn = extract_function(self.script, "lockPortal")
-        for token in ["singleStatsBody", "singleStatsTitle", "singleStatsMeta", "singleStatsBlock"]:
+        for token in ["singleStatsBody", "singleStatsTitle", "singleStatsMeta", "singleStatsBlock", "zontHostStrip", "dmitHostStrip", "activeCompareMode"]:
             self.assertIn(token, lock_fn, f"lockPortal() must reset {token}")
+
+    def test_compare_quality_rows_winners_and_sorting(self) -> None:
+        base_cst_midnight = 1797436800
+        res = self._run_node(
+            f"""
+            const base = {base_cst_midnight};
+            const nodesMap = {{
+              zont: {{
+                history: [
+                  {{ ts: base + 10 * 3600, ct: {{ avg_ms: 135, loss_pct: 0 }} }},
+                  {{ ts: base + 21 * 3600, ct: {{ avg_ms: 140, loss_pct: 0 }} }},
+                ]
+              }},
+              dmit: {{
+                history: [
+                  {{ ts: base + 10 * 3600, ct: {{ avg_ms: 140, loss_pct: 0 }} }},
+                  {{ ts: base + 21 * 3600, ct: {{ avg_ms: 145, loss_pct: 0 }} }},
+                ]
+              }},
+              panstar: {{
+                history: [
+                  {{ ts: base + 10 * 3600, ct: {{ avg_ms: 190, loss_pct: 10 }} }},
+                  {{ ts: base + 21 * 3600, ct: {{ avg_ms: 210, loss_pct: 0 }} }},
+                ]
+              }},
+              emptyNode: {{ history: [] }}
+            }};
+            const rows = computeCompareQualityRows(nodesMap, ["panstar", "dmit", "emptyNode", "zont"], "ct");
+            const keys = ["lossRate", "avgMs", "p50", "p95", "peakP95", "jitter", "highLatencyPct"];
+            const winners = findBestMetricWinners(rows, keys);
+            const singleWinners = findBestMetricWinners(rows.slice(0, 1), keys);
+            const sortedAsc = sortCompareQualityRows(rows, "peakP95", "asc").map((r) => r.nid);
+            const sortedDesc = sortCompareQualityRows(rows, "peakP95", "desc").map((r) => r.nid);
+            return {{ winners, singleWinners, sortedAsc, sortedDesc }};
+            """
+        )
+        assert isinstance(res, dict)
+        self.assertEqual(res["winners"]["lossRate"], ["dmit", "zont"])
+        self.assertEqual(res["winners"]["avgMs"], ["zont"])
+        self.assertEqual(res["winners"]["peakP95"], ["zont"])
+        self.assertEqual(res["singleWinners"], {})
+        self.assertEqual(res["sortedAsc"], ["zont", "dmit", "panstar", "emptyNode"])
+        self.assertEqual(res["sortedDesc"], ["panstar", "dmit", "zont", "emptyNode"])
+
+    def test_zont_card_not_overwritten_and_compare_controls_present(self) -> None:
+        for required in [
+            'id="compareModeBar"',
+            'data-compare-mode="ct"',
+            'data-compare-mode="cu"',
+            'data-compare-mode="cm"',
+            'data-compare-mode="live"',
+            'id="compareHead"',
+            "800 GiB 双向",
+            "znHost.mem_used_pct",
+        ]:
+            self.assertIn(required, self.html, f"Missing expected marker: {required}")
+        self.assertNotIn("1 TiB 占位", self.html, "Stale Zont 1 TiB placeholder text must be removed")
+        # Ensure DMIT section does not contain stray zontMainEl overwrite
+        dmit_idx = self.script.index("// DMIT Pro US read-only card")
+        dmit_if_idx = self.script.index("if (dmitMainEl)", dmit_idx)
+        between = self.script[dmit_idx:dmit_if_idx]
+        self.assertNotIn("zontMainEl", between, "Stray zontMainEl overwrite under DMIT comment must stay removed")
 
 
 if __name__ == "__main__":
